@@ -100,6 +100,13 @@ From anywhere that can reach the public URL:
   Claude connector (below) both exercise this.
 - **Rate-limit / revocation:** exceed `RATE_LIMIT_*` → `429` + `temporarily_unavailable`; `POST
   /.idp/revoke` a token (client-authenticated) → the proxy then denies it (`401`).
+- **Client assertions refused (F-037):** an assertion type at the token endpoint is turned away
+  before anything parses it — `401`; a gateway older than the fix answers `400`. The probe
+  carries no assertion, so nothing reaches the parser either way:
+  ```bash
+  curl -s -o /dev/null -w "%{http_code}\n" https://<mcp.example.com>/.idp/token \
+    -d grant_type=authorization_code -d client_assertion_type=urn:example:other
+  ```
 
 ## 5. Client verification (manual)
 

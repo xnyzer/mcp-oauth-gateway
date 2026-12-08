@@ -244,7 +244,11 @@ RFC 6749 §4.1.3/§6 + PKCE + RFC 8707. `Content-Type: application/x-www-form-ur
 
 **Client authentication:** `client_secret_basic` or `client_secret_post` for confidential DCR
 clients; **`none` + PKCE** for public clients (all CIMD clients). `code_verifier` REQUIRED for
-`authorization_code` grants.
+`authorization_code` grants. Assertion-based client authentication (RFC 7521/7523) is **not
+offered**, and an assertion is **never parsed**: a request carrying `client_assertion` or
+`client_assertion_type` — even empty, even next to valid credentials — fails client
+authentication with `401 invalid_client`. A request rejected for another reason (no or an
+unsupported `grant_type`, a foreign `resource`) gets that reason's error instead.
 
 **Grants:**
 - `authorization_code`: `code`, `redirect_uri` (must match), `code_verifier`, optional
@@ -297,8 +301,9 @@ endpoint sends `Cache-Control: max-age=300` so rotations propagate quickly.
 ### 1.9 Token revocation — `POST /.idp/revoke` (new)
 
 RFC 7009. Form-encoded: `token` (REQUIRED), `token_type_hint`
-(`access_token` | `refresh_token`, optional). Client authentication as at the token endpoint;
-a client MAY only revoke its own tokens (mismatch → treat as unknown token).
+(`access_token` | `refresh_token`, optional). Client authentication as at the token endpoint
+(§1.6, assertions refused alike); a client MAY only revoke its own tokens (mismatch → treat as
+unknown token).
 
 **Response:** `200` with empty body for valid client requests — **also when the token is
 unknown or already revoked/expired** (RFC 7009 §2.2; no token-existence oracle). `401

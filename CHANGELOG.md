@@ -5,6 +5,19 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
+## [Unreleased]
+
+### Security
+
+- **Assertion-based client authentication is refused before it is parsed.** At the token and
+  revocation endpoints, a request carrying `client_assertion` or `client_assertion_type` now
+  fails client authentication with `401 invalid_client`, and the assertion is never parsed. The
+  gateway never offered this method, but Ory Fosite parsed the assertion before it looked up the
+  client, with go-jose v3 — and anyone, without credentials, could make that parse spend
+  unbounded CPU through a crafted key in the JWS header (GHSA-mgcc-cww5-fp2q) or crash the
+  process through deeply nested JSON (GHSA-vvm8-gf78-28g4). go-jose v3 has no fixed release. No
+  client uses this method, so working clients see no change.
+
 ## [0.5.0] — 2026-10-13
 
 A maintenance release with three hardening fixes for OIDC logins. **Most deployments have nothing

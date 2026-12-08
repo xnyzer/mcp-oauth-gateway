@@ -2,7 +2,7 @@
 id: F-037
 title: Keep untrusted JWTs away from the go-jose v3 parser in Fosite
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-08
 done:
@@ -59,13 +59,22 @@ crash, and go-jose v4 comes with the next Fosite release (see Decisions).
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given any client, when a request to `/.idp/token` or `/.idp/revoke` carries
+- [x] AC-1 — Given any client, when a request to `/.idp/token` or `/.idp/revoke` carries
   `client_assertion` or `client_assertion_type` — alone, together, or next to valid Basic
-  credentials — then the gateway answers `401 invalid_client` with a hint that assertion-based
-  client authentication is not offered, and Fosite's JWT parser never sees the assertion.
-- [ ] AC-2 — Given a confidential DCR client (`client_secret_basic`, `client_secret_post`) or a
+  credentials — then Fosite's JWT parser never sees the assertion, and the request fails client
+  authentication with `401 invalid_client`; at `/.idp/token` the answer carries a hint that
+  assertion-based client authentication is not offered (Fosite renders `/.idp/revoke`'s
+  `invalid_client` without one). A request rejected for another reason — no or an unsupported
+  `grant_type`, a foreign `resource` — gets that reason's error instead. — proof:
+  `TestRefuseClientAssertion` (Fosite's default strategy never runs; red with the check
+  disabled), `TestTokenEndpointRefusesClientAssertion` (the hint at `/token`; red without the
+  wiring), `TestRevocationEndpointRefusesClientAssertion` (`401` where Fosite's default answers
+  `400`; red without the wiring)
+- [x] AC-2 — Given a confidential DCR client (`client_secret_basic`, `client_secret_post`) or a
   public client (`none` + PKCE), when it uses the token and revocation endpoints as before, then
-  tokens are issued and revoked unchanged — the hook rejects nothing else.
+  tokens are issued and revoked unchanged — the hook rejects nothing else. — proof: `just check`
+  (the existing token, refresh and revocation tests pass) and the pass-through case of
+  `TestRefuseClientAssertion`
 - [ ] AC-3 — Given a token the gateway did not sign (foreign key, unknown `kid`, `alg` mismatch,
   `alg: none`, a `jwk` header, a deeply nested payload, or no JWS at all), when it reaches
   Fosite's access-token check — introspection by bearer header or by `token` parameter — then
@@ -107,10 +116,12 @@ crash, and go-jose v4 comes with the next Fosite release (see Decisions).
 
 ### Tests
 
-- AC-1 → idp test: `POST /.idp/token` and `/.idp/revoke` with a crafted assertion (a `jwk`
-  header holding a junk RSA key), with the type alone, and next to valid Basic credentials →
-  `401 invalid_client` carrying the gateway's hint, not Fosite's integrity hint. Seen red first:
-  without the hook the response carries Fosite's hint.
+- AC-1 → a unit test of the hook: every assertion variant is refused and Fosite's default
+  strategy never runs. Endpoint tests: `POST /.idp/token` with a crafted assertion, next to valid
+  Basic credentials, and with a foreign type alone → `401 invalid_client` carrying the gateway's
+  hint; `POST /.idp/revoke` with a foreign type → `401` where Fosite's default answers `400` —
+  Fosite renders `/revoke`'s `invalid_client` without a hint, so a crafted assertion cannot be
+  told apart there. Each seen red without the hook.
 - AC-2 → the existing token, refresh and revocation tests stay green (`just check`).
 - AC-3 → signer test, table-driven over the crafted tokens → each error comes from golang-jwt,
   none carries go-jose's "failed to unmarshal JWK". Seen red first: without the pre-check the
@@ -219,3 +230,35 @@ every path passes, and rate-limit the two endpoints that had no limit.
 - SPEC §1.9, §1.10 and §3; the THREAT-MODEL DoS row; README config table, `.env.example` and the
   flag help; the CHANGELOG entry extended.
 - Fulfils AC-5, EC-6.
+
+## History
+
+### F-037a — done 2026-12-08
+
+**Implemented:** `pkg/idp/client_auth.go` sets Fosite's client-authentication strategy — the
+`ClientAuthenticationStrategy` hook of the Fosite config — to a function that refuses any request
+carrying `client_assertion` or `client_assertion_type` with `invalid_client` and hands every other
+request to Fosite's default strategy. `NewIDPRouter` installs it right after composing the
+provider and refuses to start if it cannot. Tests in `pkg/idp/client_auth_test.go`, including the
+pin on the authorize request-object path (EC-5). SPEC §1.6 and §1.9, a new "Unreleased" section
+in the changelog, and a live probe in `docs/VERIFICATION.md` §4 (`401` after the fix, `400`
+before; it carries no assertion).
+
+**Decisions:**
+- A fresh `invalid_client` per refusal rather than one shared error value: Fosite mutates the
+  error it renders, so a shared value would race between concurrent requests.
+- AC-1 narrowed after the independent review (user's choice, as recommended): the hint only at
+  `/token`, because Fosite renders `/revoke`'s `invalid_client` generically; `401` only where a
+  request reaches client authentication. Rendering the hint at `/revoke` ourselves would have
+  meant bypassing Fosite's error writer on an auth path for a cosmetic gain.
+
+**Deviation from plan:** the revocation test proves the wiring with a foreign assertion type
+(`400` → `401`) instead of the hint; a crafted-assertion case at `/revoke` was dropped because it
+stayed green without the hook. The token tests send nothing but `grant_type`, the same request as
+the live probe.
+
+**Findings:** the independent review raised three points, all fixed — AC-1 promised the hint at
+`/revoke` (AC-1 narrowed); SPEC and changelog promised `401` for every such request, while other
+errors win first (reworded and checked with a temporary probe: no or an unsupported `grant_type`
+→ `400 invalid_request`, a foreign `resource` → `400 invalid_target`); a test helper's comment
+named a parameter that does not exist (fixed). No new feature.

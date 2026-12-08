@@ -134,6 +134,9 @@ func NewIDPRouter(cfg Config) (*IDPRouter, error) {
 		logger:      cfg.Logger,
 	}
 	provider := customCompose(fositeConfig, storage, cfg.Keys, refreshEnabled)
+	if err := installClientAuthentication(fositeConfig, provider); err != nil {
+		return nil, err
+	}
 
 	return &IDPRouter{
 		repo:                cfg.Repo,
