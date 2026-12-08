@@ -23,11 +23,14 @@ not see these advisories (the Go vulnerability database lists them only for v4),
 `vulncheck` after F-036 will not cover them.
 
 **Goal:**
-- *Is:* two paths reach go-jose without authentication. (1) `client_assertion` at `/.idp/token`
-  and `/.idp/revoke`: Fosite parses it before it looks up a client, although the gateway offers
-  no assertion-based client authentication (SPEC §1: `client_secret_basic`, `client_secret_post`,
-  `none`). (2) An `Authorization: Bearer` token at `/.idp/introspect`: decoded through the
-  gateway's Fosite signer before anything has checked it.
+- *Is:* one path reaches go-jose without authentication, a second one with any live access
+  token. (1) `client_assertion` at `/.idp/token` and `/.idp/revoke`: Fosite parses it before it
+  looks up a client, although the gateway offers no assertion-based client authentication
+  (SPEC §1: `client_secret_basic`, `client_secret_post`, `none`). (2) Introspection, by bearer
+  header or `token` parameter: Fosite looks the token up by its signature segment, then decodes
+  it through the gateway's Fosite signer — so a token with a forged header and payload but the
+  signature segment of a stored access token reaches go-jose (measured: 233 ms with an
+  8192-bit prime, against 0 ms with an invented signature segment).
   Revocation and introspection have no rate limit. Measured locally against Fosite v0.49.0 and
   go-jose v3.0.5: a 2.4 KB token takes 225 ms to parse, about six times more per doubling of the
   prime size. Not affected: the proxy's bearer check (golang-jwt), `/.idp/authorize` (Fosite
@@ -37,8 +40,8 @@ not see these advisories (the Go vulnerability database lists them only for v4),
   a crafted token fast, before Fosite parses it; the three alerts stay open until the Fosite
   release with go-jose v4 closes them.
 - *Reproduce:* a JWS whose protected header carries a `jwk` with `d` and an oversized prime `p`,
-  sent as `client_assertion` (jwt-bearer assertion type) to the token endpoint, or as bearer to
-  the introspection endpoint.
+  sent as `client_assertion` (jwt-bearer assertion type) to the token endpoint, or — with the
+  signature segment of a live access token appended — as bearer to the introspection endpoint.
 
 **Solution sketch:** (brought to the decided state at planning, 2026-12-08)
 - Refuse `client_assertion` and `client_assertion_type` in Fosite's client-authentication hook,
@@ -75,15 +78,23 @@ crash, and go-jose v4 comes with the next Fosite release (see Decisions).
   tokens are issued and revoked unchanged — the hook rejects nothing else. — proof: `just check`
   (the existing token, refresh and revocation tests pass) and the pass-through case of
   `TestRefuseClientAssertion`
-- [ ] AC-3 — Given a token the gateway did not sign (foreign key, unknown `kid`, `alg` mismatch,
-  `alg: none`, a `jwk` header, a deeply nested payload, or no JWS at all), when it reaches
-  Fosite's access-token check — introspection by bearer header or by `token` parameter — then
-  the gateway's signer rejects it in golang-jwt's signature check before go-jose parses
+- [x] AC-3 — Given a token whose header and payload the gateway did not sign — a foreign key,
+  an unknown `kid`, an `alg` mismatch, `alg: none`, a `jwk` header, a deeply nested payload, no
+  JWS at all, or any of these carrying the signature segment of a stored access token — when it
+  reaches Fosite's access-token check (introspection by bearer header or by `token` parameter),
+  then the gateway's signer rejects it in golang-jwt's signature check before go-jose parses
   anything; introspection answers `401` for such a bearer and `{"active": false}` for such a
-  `token` parameter, as today.
-- [ ] AC-4 — Given a token the gateway signed with the active or a retiring key, when it is
+  `token` parameter, as today. — proof: `TestFositeSigner_RefusesForeignTokensBeforeFositeParses`
+  (seven forged variants refused by golang-jwt; without the pre-check all seven reached Fosite
+  and go-jose), `TestIntrospectionRefusesForgedTokensBeforeParsing` (bearer `401`, `token`
+  parameter `active: false`, each within 2 s; 15.6 s and 15.3 s without the pre-check)
+- [x] AC-4 — Given a token the gateway signed with the active or a retiring key, when it is
   introspected, then the result is unchanged — `active: true` with its claims, an expired one
-  `active: false` — so key rotation (SPEC §2.3.3) keeps working.
+  `active: false` — so key rotation (SPEC §2.3.3) keeps working. — proof: the signer's existing
+  rotation, ES256 and sweep tests; the own token stays active in
+  `TestIntrospectionRefusesForgedTokensBeforeParsing`; `TestIntrospectionReportsExpiredOwnTokenInactive`
+  (red without the wait); `TestFositeSigner_LeavesExpiredOwnTokensToFosite` (red when the
+  pre-check validates claims)
 - [ ] AC-5 — Given `RATE_LIMIT_TOKEN` (default `60/m`), when one client IP exceeds it at
   `/.idp/revoke` or `/.idp/introspect`, then further requests get `429 temporarily_unavailable`
   and a `rate_limited` event that names the endpoint; each endpoint has its own bucket, so
@@ -125,8 +136,10 @@ crash, and go-jose v4 comes with the next Fosite release (see Decisions).
 - AC-2 → the existing token, refresh and revocation tests stay green (`just check`).
 - AC-3 → signer test, table-driven over the crafted tokens → each error comes from golang-jwt,
   none carries go-jose's "failed to unmarshal JWK". Seen red first: without the pre-check the
-  `jwk` case returns go-jose's message. Plus an idp test: introspection with a crafted bearer →
-  `401`, with a crafted `token` parameter → `active: false`.
+  `jwk` case returns go-jose's message. Plus idp tests: a crafted token carrying the signature
+  segment of an issued access token, as bearer → `401` and as `token` parameter →
+  `active: false`, each answered well within a bound far below go-jose's parse time for its
+  crafted key (seen red without the pre-check).
 - AC-4 → the existing rotation tests of the signer, plus an introspection test with an own token
   (active) and an own expired token (inactive).
 - AC-5 → rate-limit test in the style of the existing endpoint test: `/revoke` and
@@ -174,6 +187,11 @@ crash, and go-jose v4 comes with the next Fosite release (see Decisions).
   handler: one place covers token and revocation and any endpoint Fosite adds later.
 - 2026-12-08 — The intake's body size limit and a change to bearer introspection are dropped
   (see non-goals).
+- 2026-12-08 — AC-3 and the intake corrected while building F-037b: introspection looks a token
+  up by its signature segment before it decodes it, so this path needs the signature of a live
+  access token, not none as the intake said. F-037b stays (user's choice, as recommended): every
+  connected client holds such a token and a leaked one suffices, and the signer's check keeps
+  every token the gateway did not sign away from go-jose.
 
 ## Plan
 
@@ -262,3 +280,34 @@ the live probe.
 errors win first (reworded and checked with a temporary probe: no or an unsupported `grant_type`
 → `400 invalid_request`, a foreign `resource` → `400 invalid_target`); a test helper's comment
 named a parameter that does not exist (fixed). No new feature.
+
+### F-037b — done 2026-12-08
+
+**Implemented:** `pkg/keys/keyfunc.go` holds the gateway's key rule once — `verificationKeyFor`:
+the kid selects an active or retiring key, alg must be that key's, with a named error for each
+refusal — and `NewKeyfunc`, its golang-jwt adapter. `FositeSigner.Decode` now verifies a token's
+signature with golang-jwt through it, claims left out, before Fosite parses anything, and reports
+a refusal in Fosite's own error classes; Fosite's second key check inside its parser applies the
+same rule. The proxy's bearer check uses `NewKeyfunc` instead of its own copy. Tests in
+`pkg/keys/signer_test.go`, `pkg/keys/keyfunc_test.go` and `pkg/idp/introspection_guard_test.go`;
+the THREAT-MODEL's DoS row and a caveat on go-jose v3 under Fosite; a second changelog entry.
+
+**Decisions:**
+- A refusal of the pre-check comes back as Fosite's `ValidationError` in the matching class
+  (malformed, signature invalid, unverifiable): introspection answers the same either way, but
+  Fosite's internal error mapping stays right.
+- Fosite's own key check inside its parser stays as a second line; it now sees only tokens the
+  pre-check verified, and applies the shared rule.
+
+**Deviation from plan:** the premise of AC-3 was corrected before building (see Decisions under
+Specification). The introspection tests bound the answer time — 2 s against about 15 s per
+request measured without the pre-check — because the response alone cannot tell the paths apart.
+F-037a's test helper was split so a forged header can carry any signature segment and prime size.
+
+**Findings:**
+- The independent review raised two points, both fixed: the key rule still had a copy in Fosite's
+  key check (now one `verificationKeyFor` for both checks and the proxy), and an alg mismatch had
+  no named error (`errAlgorithmMismatch`, tested with `errors.Is`).
+- Fosite rounds an access token's expiry to the second and still accepts the second of `exp`, so
+  a token stays valid up to 1.5 s past its TTL; the expired-token test waits TTL + 2 s. Not a
+  gateway fault.

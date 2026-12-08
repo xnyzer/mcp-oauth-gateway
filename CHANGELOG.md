@@ -18,6 +18,13 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
   process through deeply nested JSON (GHSA-vvm8-gf78-28g4). go-jose v3 has no fixed release. No
   client uses this method, so working clients see no change.
 
+- **Only tokens the gateway signed reach Fosite's token parser.** Introspection decodes a token
+  once its signature segment matches a stored access token, so a forged header and payload that
+  borrow the segment of a live token got as far as the same go-jose v3 parser — any holder of a
+  live access token, which every connected client is, could make the gateway spend unbounded CPU
+  or crash it. The gateway now checks a token's signature with golang-jwt before Fosite parses
+  it and refuses anything it did not sign.
+
 ## [0.5.0] — 2026-10-13
 
 A maintenance release with three hardening fixes for OIDC logins. **Most deployments have nothing

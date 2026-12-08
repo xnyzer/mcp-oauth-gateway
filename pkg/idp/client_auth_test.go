@@ -17,14 +17,21 @@ import (
 
 const jwtBearerAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 
-// craftedHeaderKeyJWS builds the JWS of GHSA-mgcc-cww5-fp2q: its protected
-// header embeds an RSA private key whose oversized prime go-jose v3 validates
-// in cubic time. The prime here is small enough to keep a test fast even when
-// the guard is missing; the shape is what matters.
+// craftedHeaderKeyJWS builds the JWS of GHSA-mgcc-cww5-fp2q with a prime small
+// enough to keep a test fast even when the guard is missing; the shape is what
+// matters.
 func craftedHeaderKeyJWS(t *testing.T) string {
 	t.Helper()
+	return craftedHeaderKeyParts(t, 2048) + "." + base64.RawURLEncoding.EncodeToString([]byte("signature"))
+}
+
+// craftedHeaderKeyParts returns the header and payload segments of that JWS:
+// the protected header embeds an RSA private key whose prime of primeBits bits
+// go-jose v3 validates in cubic time. The caller adds a signature segment.
+func craftedHeaderKeyParts(t *testing.T, primeBits uint) string {
+	t.Helper()
 	b64 := func(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
-	prime := new(big.Int).Lsh(big.NewInt(1), 2047)
+	prime := new(big.Int).Lsh(big.NewInt(1), primeBits-1)
 	prime.SetBit(prime, 0, 1)
 	modulus := new(big.Int).Lsh(big.NewInt(1), 2048)
 	header, err := json.Marshal(map[string]any{
@@ -39,7 +46,7 @@ func craftedHeaderKeyJWS(t *testing.T) string {
 		},
 	})
 	require.NoError(t, err)
-	return b64(header) + "." + b64([]byte(`{"sub":"any"}`)) + "." + b64([]byte("signature"))
+	return b64(header) + "." + b64([]byte(`{"sub":"any"}`))
 }
 
 // -- The hook itself --------------------------------------------------

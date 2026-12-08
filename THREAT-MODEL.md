@@ -22,7 +22,7 @@
 | **Tampering** | Modified requests/tokens | TLS (SR-2); signed tokens; integrity checks |
 | **Repudiation** | No audit trail | Structured auth-event logging (SR-8) |
 | **Info disclosure** | Token/secret leak | TLS; no secrets in logs (SR-8); upstream credential never exposed to client (FR-6); no third-party TLS termination |
-| **DoS** | `/register`,`/token`,login flooding | Rate-limiting, auto-expiry + cap on DCR clients (SR-5), login lockout (SR-6); lean surface (SR-10) |
+| **DoS** | `/register`,`/token`,login flooding; crafted JWTs that make Fosite's go-jose v3 parser spend unbounded CPU or crash | Rate-limiting, auto-expiry + cap on DCR clients (SR-5), login lockout (SR-6); lean surface (SR-10); client assertions refused before parsing, and only tokens the gateway signed reach go-jose (signature checked first) |
 | **Elevation** | Auth bypass via gateway bug | Vetted OAuth lib (SR-1); fail-closed (SR-3); defense-in-depth — upstream auth still required, internal services not exposed (SR-7) |
 
 ## Accepted risks (by design)
@@ -50,3 +50,12 @@
   and vetted-library use (SR-1, Ory Fosite) is non-negotiable. The review was an **internal**
   adversarial audit, not an external third-party pentest; security is maintained continuously
   (Dependabot + weekly `govulncheck`), not "finished".
+- **Fosite still carries go-jose v3**, which has no fixed release for GHSA-mgcc-cww5-fp2q,
+  GHSA-vvm8-gf78-28g4 and GHSA-4w3g-jfj2-cw2q; v4 is expected with Fosite's next release. Until
+  then the gateway keeps untrusted input away from it: assertion-based client authentication is
+  refused before Fosite parses it, and the signer verifies a token's signature with golang-jwt
+  before Fosite decodes it, so go-jose only ever parses what the gateway signed. (Introspection
+  reaches the signer only for a token whose signature segment matches a stored access token — a
+  path for token holders, not for strangers.) `govulncheck` does not report these advisories, as
+  the Go vulnerability database lists them for v4 only; Dependabot does, and its alerts stay open
+  until the Fosite bump closes them. Tracked as F-037.

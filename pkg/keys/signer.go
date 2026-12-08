@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"strings"
 
+	gojwt "github.com/golang-jwt/jwt/v5"
 	"github.com/ory/fosite/token/jwt"
 )
 
@@ -43,18 +45,34 @@ func (s *FositeSigner) Validate(ctx context.Context, token string) (string, erro
 
 // Decode parses and verifies a token, selecting the verification key by
 // the kid header; unknown kids and algorithm mismatches fail closed.
+//
+// golang-jwt checks the signature before fosite parses anything, so fosite's
+// go-jose v3 parser only ever sees a token this gateway signed: go-jose spends
+// unbounded CPU on a crafted key in a JWS header and recurses without limit
+// on nested JSON (F-037). The claims stay fosite's to check, so an expired
+// token is still refused the way fosite refuses it.
 func (s *FositeSigner) Decode(ctx context.Context, token string) (*jwt.Token, error) {
+	if _, err := gojwt.Parse(token, NewKeyfunc(s.Keys.VerificationKey), gojwt.WithoutClaimsValidation()); err != nil {
+		return nil, wrapSignatureCheckError(err)
+	}
 	return jwt.ParseWithClaims(token, jwt.MapClaims{}, func(t *jwt.Token) (any, error) {
 		kid, _ := t.Header["kid"].(string)
-		pub, alg, ok := s.Keys.VerificationKey(kid)
-		if !ok {
-			return nil, fmt.Errorf("token references an unknown signing key")
-		}
-		if string(t.Method) != alg {
-			return nil, fmt.Errorf("token algorithm %q does not match the signing key", t.Method)
-		}
-		return pub, nil
+		return verificationKeyFor(s.Keys.VerificationKey, kid, string(t.Method))
 	})
+}
+
+// wrapSignatureCheckError reports a token the signature check refused in
+// fosite's own error classes, so fosite answers it as if its own parser had
+// refused it.
+func wrapSignatureCheckError(err error) *jwt.ValidationError {
+	class := jwt.ValidationErrorUnverifiable
+	switch {
+	case errors.Is(err, gojwt.ErrTokenMalformed):
+		class = jwt.ValidationErrorMalformed
+	case errors.Is(err, gojwt.ErrTokenSignatureInvalid):
+		class = jwt.ValidationErrorSignatureInvalid
+	}
+	return &jwt.ValidationError{Inner: err, Errors: class}
 }
 
 func (s *FositeSigner) GetSignature(ctx context.Context, token string) (string, error) {

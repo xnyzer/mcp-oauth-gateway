@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/mattn/go-jsonpointer"
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/keys"
 )
 
 // ErrTokenInactive is returned by Config.TokenActive when the token's
@@ -128,18 +129,7 @@ func (p *ProxyRouter) handleProxy(c *gin.Context) {
 	bearerToken := strings.TrimPrefix(authHeader, "Bearer ")
 
 	claims := jwt.MapClaims{}
-	token, err := jwt.ParseWithClaims(bearerToken, claims, func(token *jwt.Token) (interface{}, error) {
-		kid, _ := token.Header["kid"].(string)
-		pub, alg, ok := p.cfg.VerificationKey(kid)
-		if !ok {
-			return nil, fmt.Errorf("token references an unknown signing key")
-		}
-		// The alg must match the key it selects (no algorithm confusion).
-		if token.Method.Alg() != alg {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return pub, nil
-	},
+	token, err := jwt.ParseWithClaims(bearerToken, claims, keys.NewKeyfunc(p.cfg.VerificationKey),
 		jwt.WithIssuer(p.cfg.ExternalURL),
 		jwt.WithAudience(p.cfg.ExternalURL),
 		// Every issued token carries exp (SPEC §1.7); requiring it closes
