@@ -2,8 +2,8 @@
 id: F-037
 title: Keep untrusted JWTs away from the go-jose v3 parser in Fosite
 type: fix
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-12-08
 done:
 depends-on:
@@ -27,35 +27,195 @@ not see these advisories (the Go vulnerability database lists them only for v4),
   and `/.idp/revoke`: Fosite parses it before it looks up a client, although the gateway offers
   no assertion-based client authentication (SPEC §1: `client_secret_basic`, `client_secret_post`,
   `none`). (2) An `Authorization: Bearer` token at `/.idp/introspect`: decoded through the
-  gateway's Fosite signer with no client authentication, although SPEC §1.10 requires it.
+  gateway's Fosite signer before anything has checked it.
   Revocation and introspection have no rate limit. Measured locally against Fosite v0.49.0 and
   go-jose v3.0.5: a 2.4 KB token takes 225 ms to parse, about six times more per doubling of the
   prime size. Not affected: the proxy's bearer check (golang-jwt), `/.idp/authorize` (Fosite
   rejects `request` objects for the gateway's client type before parsing), and the RFC 7523 grant
   (not composed).
 - *Should:* no request hands go-jose a token the gateway did not issue itself; each path rejects
-  a crafted token fast, before Fosite parses it; the three alerts are dismissed with a reason that
-  points here.
+  a crafted token fast, before Fosite parses it; the three alerts stay open until the Fosite
+  release with go-jose v4 closes them.
 - *Reproduce:* a JWS whose protected header carries a `jwk` with `d` and an oversized prime `p`,
   sent as `client_assertion` (jwt-bearer assertion type) to the token endpoint, or as bearer to
   the introspection endpoint.
 
-**Solution sketch:**
-- Reject `client_assertion` and `client_assertion_type` at the token and revocation endpoints
-  before Fosite — the gateway never offers that method, so this enforces the contract.
-- Pre-check every token Fosite decodes in the gateway's signer before go-jose sees it: a size cap
-  that fits the gateway's own tokens, and only the header fields the gateway itself sets.
-- Bring introspection in line with SPEC §1.10: reject bearer-authenticated introspection or
-  justify keeping it; rate limits for introspection and revocation like `/token`.
-- A body size limit for the Fosite-backed POST endpoints.
-- Regression tests per path with a crafted header key and deep nesting; the THREAT-MODEL DoS row
-  and the changelog; ship in one patch release with F-036.
+**Solution sketch:** (brought to the decided state at planning, 2026-12-08)
+- Refuse `client_assertion` and `client_assertion_type` in Fosite's client-authentication hook,
+  which the token and revocation endpoints both pass — the gateway never offers that method, so
+  this enforces the contract.
+- Verify every access token's signature with golang-jwt in the gateway's signer before Fosite and
+  go-jose parse it, so only tokens the gateway issued reach go-jose.
+- Rate-limit revocation and introspection with the token endpoint's setting.
+- Regression tests per path; SPEC, THREAT-MODEL, operator docs and changelog; ships in one patch
+  release with F-036.
 
 **Dependencies:** none — ships in the same patch release as F-036.
 
-**Still to analyse:**
-- The nested-JSON crash (GHSA-vvm8-gf78-28g4) is likely reachable through the same paths but
-  untested; the pre-check must cover it.
-- Fosite is dormant (no push to master since 2025-11-20), so go-jose v3 will not be replaced
-  upstream. Whether that warrants its own feature (patched fork, own move to v4, another base)
-  is outside this fix.
+**Still to analyse:** settled at planning — verifying the signature first covers the nested-JSON
+crash, and go-jose v4 comes with the next Fosite release (see Decisions).
+
+## Specification
+
+### Acceptance criteria
+
+- [ ] AC-1 — Given any client, when a request to `/.idp/token` or `/.idp/revoke` carries
+  `client_assertion` or `client_assertion_type` — alone, together, or next to valid Basic
+  credentials — then the gateway answers `401 invalid_client` with a hint that assertion-based
+  client authentication is not offered, and Fosite's JWT parser never sees the assertion.
+- [ ] AC-2 — Given a confidential DCR client (`client_secret_basic`, `client_secret_post`) or a
+  public client (`none` + PKCE), when it uses the token and revocation endpoints as before, then
+  tokens are issued and revoked unchanged — the hook rejects nothing else.
+- [ ] AC-3 — Given a token the gateway did not sign (foreign key, unknown `kid`, `alg` mismatch,
+  `alg: none`, a `jwk` header, a deeply nested payload, or no JWS at all), when it reaches
+  Fosite's access-token check — introspection by bearer header or by `token` parameter — then
+  the gateway's signer rejects it in golang-jwt's signature check before go-jose parses
+  anything; introspection answers `401` for such a bearer and `{"active": false}` for such a
+  `token` parameter, as today.
+- [ ] AC-4 — Given a token the gateway signed with the active or a retiring key, when it is
+  introspected, then the result is unchanged — `active: true` with its claims, an expired one
+  `active: false` — so key rotation (SPEC §2.3.3) keeps working.
+- [ ] AC-5 — Given `RATE_LIMIT_TOKEN` (default `60/m`), when one client IP exceeds it at
+  `/.idp/revoke` or `/.idp/introspect`, then further requests get `429 temporarily_unavailable`
+  and a `rate_limited` event that names the endpoint; each endpoint has its own bucket, so
+  exhausting `/revoke` does not throttle `/token`; `RATE_LIMIT_TOKEN=0` disables all three.
+
+### Edge cases
+
+- EC-1 — `client_assertion_type` with a value other than jwt-bearer (Fosite today:
+  `invalid_request`) → `401 invalid_client` like AC-1; any assertion parameter is refused alike.
+- EC-2 — `client_assertion=` present but empty → counts as present, refused like AC-1.
+- EC-3 — an own token past its `exp` → passes the signature check (claims are not validated
+  there), Fosite reports it inactive as before; the pre-check must not change that answer.
+- EC-4 — a token whose retiring key was swept after rotation → unknown `kid`, rejected as today.
+- EC-5 — `/.idp/auth` with `scope=openid` and a crafted `request` object → still
+  `request_not_supported` before any parsing (Fosite refuses request objects for the gateway's
+  client type); pinned by a test so a later client-type change cannot reopen the path silently.
+- EC-6 — clients behind a trusted reverse proxy → the bucket key is the client IP as resolved
+  for `/token` (`TRUSTED_PROXIES`).
+
+### Non-goals
+
+- No move to go-jose v4 and no Fosite fork: v4 arrives with the next Fosite release through
+  Dependabot; the three alerts stay open until that bump closes them.
+- No request body size limit: once go-jose is out of reach, input size no longer multiplies the
+  CPU cost, and Go already caps form bodies.
+- Bearer-authenticated introspection stays (RFC 7662 §2.1 allows it); its token simply passes the
+  signature check first.
+- No new configuration variable.
+- No release in this feature: F-037 ships in F-036's patch release.
+
+### Tests
+
+- AC-1 → idp test: `POST /.idp/token` and `/.idp/revoke` with a crafted assertion (a `jwk`
+  header holding a junk RSA key), with the type alone, and next to valid Basic credentials →
+  `401 invalid_client` carrying the gateway's hint, not Fosite's integrity hint. Seen red first:
+  without the hook the response carries Fosite's hint.
+- AC-2 → the existing token, refresh and revocation tests stay green (`just check`).
+- AC-3 → signer test, table-driven over the crafted tokens → each error comes from golang-jwt,
+  none carries go-jose's "failed to unmarshal JWK". Seen red first: without the pre-check the
+  `jwk` case returns go-jose's message. Plus an idp test: introspection with a crafted bearer →
+  `401`, with a crafted `token` parameter → `active: false`.
+- AC-4 → the existing rotation tests of the signer, plus an introspection test with an own token
+  (active) and an own expired token (inactive).
+- AC-5 → rate-limit test in the style of the existing endpoint test: `/revoke` and
+  `/introspect` answer `429` past the limit; exhausting `/revoke` leaves `/token` open; `0`
+  disables.
+- EC-5 → authorize test with a crafted `request` object → `request_not_supported`.
+
+### Embedding
+
+- **SPEC:** §1.6 names `client_assertion` → `401 invalid_client`; §1.9 and §1.10 name the rate
+  limit; §3 says `RATE_LIMIT_TOKEN` covers token, revocation and introspection.
+- **THREAT-MODEL:** the DoS row gains `/revoke`, `/introspect` and the untrusted-JWT path; a
+  caveat records that Fosite still carries go-jose v3 until its next release, and why the guard
+  makes that tolerable.
+- **Operator-facing text:** README config table, `.env.example` comment and the
+  `--rate-limit-token` flag help say the limit now covers three endpoints; CHANGELOG
+  "Unreleased → Security". Operators change nothing — a client that sends more than 60
+  revocations or introspections a minute from one IP would now be throttled; no known client
+  does.
+- **docs/VERIFICATION.md §4:** one live check (`client_assertion` → `401`) so F-036's
+  deployment proves the fix on the running gateway.
+- No conflict with the goals, non-goals or ADRs; no ADR needed. No follow-up F-number: the
+  Fosite bump arrives as a Dependabot PR.
+
+### Open questions
+
+- none
+
+### Decisions
+
+- 2026-12-08 — Rate limits for `/revoke` and `/introspect` use `RATE_LIMIT_TOKEN` with one bucket
+  per endpoint (user's choice; the bucket split was proposed and not objected to). SPEC §1.9
+  already ties revocation to the token endpoint's client authentication, operators get no new
+  setting, and separate buckets keep revocations from eating the token budget. Found while
+  planning: both endpoints check client secrets with bcrypt and had no limit, while DCR is open.
+- 2026-12-08 — Guard now, go-jose v4 with the next Fosite release; the alerts stay open until
+  then (user's choice, as recommended). An Ory maintainer announced the fix for the next release
+  when closing Fosite PR #824 on 2026-10-29, without a date. A Fosite fork carrying the v4 patch
+  was rejected: maintaining the core OAuth library ourselves conflicts with SR-1 more than the
+  guard does.
+- 2026-12-08 — Signature first (golang-jwt, the library and key rule the proxy already uses)
+  instead of the intake's header allow-list and size cap: Fosite reads the payload before it
+  checks the key, so a header filter would miss the nested-JSON crash.
+- 2026-12-08 — `client_assertion` is refused in Fosite's client-authentication hook, not in each
+  handler: one place covers token and revocation and any endpoint Fosite adds later.
+- 2026-12-08 — The intake's body size limit and a change to bearer introspection are dropped
+  (see non-goals).
+
+## Plan
+
+**Size:** L — the effort alone is M (about ten files, mostly tests and docs, under 500 lines),
+but every change sits on an auth or token path, and reach decides.
+
+**Approach:** close the two doors through which foreign JWTs reach go-jose, each at the one place
+every path passes, and rate-limit the two endpoints that had no limit.
+- **Client authentication:** the gateway sets Fosite's client-authentication strategy — a hook in
+  the Fosite configuration — to a small function that refuses any request carrying an assertion
+  parameter and hands everything else to Fosite's default strategy. Token and revocation both
+  authenticate clients through this hook.
+- **Access-token checks:** the gateway's own Fosite signer verifies the signature with golang-jwt
+  — the proxy's key rule: `kid` selects the key, `alg` must match it — without validating claims,
+  and only then lets Fosite parse the token for its own checks. Every Fosite access-token check
+  goes through this signer.
+- **Rate limits:** two more limiters built from `RATE_LIMIT_TOKEN`, swept with the others and
+  mounted on `/revoke` and `/introspect` the way `/token` already is.
+- **Rejected:** a check in each handler (several places, and an endpoint Fosite adds later would
+  be missed); a header allow-list and size cap in front of the signer (misses the payload Fosite
+  reads before the key check); a Fosite fork on go-jose v4 (own maintenance of the core OAuth
+  library, SR-1) — see Decisions.
+- No new dependency (golang-jwt is already used by the proxy), no new endpoint, no new
+  configuration variable; nothing new enters the stack, so the standards detection has no
+  finding.
+
+### F-037a — Refuse assertion-based client authentication
+
+- The hook in the Fosite configuration of `pkg/idp`, wired where the provider is composed; if it
+  cannot be wired, the gateway refuses to start rather than fall back to Fosite's default.
+- Tests in `pkg/idp` for both endpoints and the assertion variants, plus the pin on the
+  authorize request-object path; each new assertion seen red without the hook.
+- SPEC §1.6 and §1.9 name the refusal; a CHANGELOG entry under "Unreleased → Security"; the live
+  check in `docs/VERIFICATION.md` §4.
+- Fulfils AC-1, AC-2, EC-1, EC-2, EC-5.
+
+### F-037b — Verify the signature before Fosite parses an access token
+
+- The pre-check in the signer of `pkg/keys`; claims stay Fosite's job. If its key rule ends up
+  identical to the proxy's, both use one helper in `pkg/keys` instead of two copies.
+- A table-driven signer test over the crafted tokens, seen red without the pre-check (go-jose's
+  message); introspection tests in `pkg/idp` for a crafted bearer, a crafted `token` parameter,
+  an own token and an own expired token.
+- THREAT-MODEL: the untrusted-JWT path in the DoS row and the go-jose v3 caveat; the CHANGELOG
+  entry extended.
+- Fulfils AC-3, AC-4, EC-3, EC-4.
+
+### F-037c — Rate-limit revocation and introspection
+
+- Two limiters in `pkg/mcp-proxy` from the token setting, swept with the others, handed to
+  `pkg/idp` and mounted on both routes; the `rate_limited` event names the endpoint.
+- Tests next to the existing endpoint rate-limit test in `pkg/idp`: `429` past the limit, one
+  bucket per endpoint, `0` disables.
+- SPEC §1.9, §1.10 and §3; the THREAT-MODEL DoS row; README config table, `.env.example` and the
+  flag help; the CHANGELOG entry extended.
+- Fulfils AC-5, EC-6.

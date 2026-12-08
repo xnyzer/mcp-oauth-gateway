@@ -63,7 +63,7 @@ _As of 2026-12-08._
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-036](F-036-raise-the-go-toolchain-the-gateway-ships.md) | Raise the Go toolchain the gateway ships with | BACKLOG |  |
-| [F-037](F-037-keep-untrusted-jwts-away-from-the-go-jose.md) | Keep untrusted JWTs away from the go-jose v3 parser in Fosite | BACKLOG |  |
+| [F-037](F-037-keep-untrusted-jwts-away-from-the-go-jose.md) | Keep untrusted JWTs away from the go-jose v3 parser in Fosite | PLANNED |  |
 
 ### Closed
 
