@@ -217,6 +217,8 @@ func newIDPRouter(rc resolvedConfig, deps *dependencies, authRouter *auth.AuthRo
 		TokenRateLimit:      ratelimit.Middleware(deps.limiters.token, "token", deps.logger),
 		RegisterRateLimit:   ratelimit.Middleware(deps.limiters.register, "register", deps.logger),
 		AuthorizeRateLimit:  ratelimit.Middleware(deps.limiters.authorize, "authorize", deps.logger),
+		RevokeRateLimit:     ratelimit.Middleware(deps.limiters.revoke, "revoke", deps.logger),
+		IntrospectRateLimit: ratelimit.Middleware(deps.limiters.introspect, "introspect", deps.logger),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create IDP router: %w", err)

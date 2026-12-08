@@ -303,7 +303,7 @@ endpoint sends `Cache-Control: max-age=300` so rotations propagate quickly.
 RFC 7009. Form-encoded: `token` (REQUIRED), `token_type_hint`
 (`access_token` | `refresh_token`, optional). Client authentication as at the token endpoint
 (§1.6, assertions refused alike); a client MAY only revoke its own tokens (mismatch → treat as
-unknown token).
+unknown token). **Rate limit:** per IP at `RATE_LIMIT_TOKEN`, in a bucket of its own (§3).
 
 **Response:** `200` with empty body for valid client requests — **also when the token is
 unknown or already revoked/expired** (RFC 7009 §2.2; no token-existence oracle). `401
@@ -319,6 +319,7 @@ RFC 7662 (optional per FR-9; exists today). Form-encoded `token`, `token_type_hi
 **Client authentication REQUIRED** (confidential clients or gateway-internal use; anonymous
 introspection MUST be rejected — no token oracle). Response `200`:
 `{"active": false}` or `{"active": true, iss, sub, aud, exp, iat, client_id, scope, ...}`.
+**Rate limit:** per IP at `RATE_LIMIT_TOKEN`, in a bucket of its own (§3).
 
 ### 1.11 Protected proxy surface (every non-public path)
 
@@ -626,7 +627,9 @@ Reference as in §3.1; the normative part:
 - **Rate limits** are per-client-IP token buckets written `N/s|m|h`; `0` disables a limit.
   Over-limit responses are `429` + `temporarily_unavailable` (SR-5/SR-6). Client-IP extraction
   honours `TRUSTED_PROXIES`; the state is in-memory (GR-3). `RATE_LIMIT_AUTHORIZE` also bounds
-  unauthenticated CIMD resolutions driven by unique client IDs (§1.3).
+  unauthenticated CIMD resolutions driven by unique client IDs (§1.3). `RATE_LIMIT_TOKEN` also
+  limits revocation and introspection (§1.9/§1.10), which authenticate clients the same way —
+  each endpoint in a bucket of its own, so revoking does not spend the budget for new tokens.
 - **`LOGIN_LOCKOUT_THRESHOLD`/`_DURATION`** gate the per-account lockout (§1.12); the error
   stays uniform either way (SR-6). Threshold `0` disables it.
 - **`CIMD_ENABLED`/`DCR_ENABLED`:** at least one MUST stay enabled, otherwise the gateway
@@ -733,8 +736,8 @@ gateway deliberately is *not* is stated in `README.md` ("Why").
 - **SR-4 Token hardening.** Short-lived; `aud` bound to the MCP resource (replay protection);
   `iss` checked; asymmetric signing (RS256/ES256); private key stored securely, rotatable.
 - **SR-5 DCR abuse mitigation.** `/register` is open by spec; the real gate is the user login.
-  Add rate-limiting on `/register` and `/token`, auto-expiring client registrations, and a cap
-  on stored clients.
+  Add rate-limiting on `/register`, `/token`, `/revoke` and `/introspect`, auto-expiring client
+  registrations, and a cap on stored clients.
 - **SR-6 Brute-force protection** on login (rate-limit/lockout; generic errors, no enumeration).
 - **SR-7 Defense-in-depth.** Keep upstream auth (e.g. its bearer) in place; expose only `/mcp`
   plus OAuth/discovery endpoints.

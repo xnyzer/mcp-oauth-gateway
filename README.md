@@ -326,7 +326,7 @@ authorization decision.
 
 | Env | Default | Description |
 |---|---|---|
-| `RATE_LIMIT_REGISTER` / `RATE_LIMIT_TOKEN` / `RATE_LIMIT_LOGIN` / `RATE_LIMIT_AUTHORIZE` | `10/m` / `60/m` / `10/m` / `60/m` | Per-client-IP token buckets, format `N/s\|m\|h`; `0` disables (not recommended). Over-limit → `429`. |
+| `RATE_LIMIT_REGISTER` / `RATE_LIMIT_TOKEN` / `RATE_LIMIT_LOGIN` / `RATE_LIMIT_AUTHORIZE` | `10/m` / `60/m` / `10/m` / `60/m` | Per-client-IP token buckets, format `N/s\|m\|h`; `0` disables (not recommended). Over-limit → `429`. `RATE_LIMIT_TOKEN` also limits revocation and introspection, each endpoint in a bucket of its own. |
 | `LOGIN_LOCKOUT_THRESHOLD` / `LOGIN_LOCKOUT_DURATION` | `10` / `15m` | Account lockout after N consecutive failed password logins; threshold `0` disables. |
 
 ### Should you turn DCR off?

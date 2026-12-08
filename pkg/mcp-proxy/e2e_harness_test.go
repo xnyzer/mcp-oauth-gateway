@@ -120,7 +120,8 @@ type e2eOpts struct {
 	cimd          idp.CIMDResolver
 	registerLimit string // e.g. "1/m"; empty disables
 	tokenLimit    string
-	externalURL   string // defaults to e2eIssuer
+	externalURL   string      // defaults to e2eIssuer
+	logger        *zap.Logger // defaults to a no-op logger; set one to observe auth events
 }
 
 // newE2EGateway starts the gateway the way the binary does — resolveConfig,
@@ -183,7 +184,11 @@ func startE2EGateway(t *testing.T, opts e2eOpts) (*e2eGateway, error) {
 	})
 	require.NoError(t, err)
 
-	deps, err := openDependenciesWithLogger(t.Context(), rc, zap.NewNop())
+	logger := opts.logger
+	if logger == nil {
+		logger = zap.NewNop()
+	}
+	deps, err := openDependenciesWithLogger(t.Context(), rc, logger)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = deps.repo.Close() })
 

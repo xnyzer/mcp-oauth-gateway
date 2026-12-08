@@ -22,7 +22,7 @@
 | **Tampering** | Modified requests/tokens | TLS (SR-2); signed tokens; integrity checks |
 | **Repudiation** | No audit trail | Structured auth-event logging (SR-8) |
 | **Info disclosure** | Token/secret leak | TLS; no secrets in logs (SR-8); upstream credential never exposed to client (FR-6); no third-party TLS termination |
-| **DoS** | `/register`,`/token`,login flooding; crafted JWTs that make Fosite's go-jose v3 parser spend unbounded CPU or crash | Rate-limiting, auto-expiry + cap on DCR clients (SR-5), login lockout (SR-6); lean surface (SR-10); client assertions refused before parsing, and only tokens the gateway signed reach go-jose (signature checked first) |
+| **DoS** | `/register`,`/token`,`/revoke`,`/introspect`,login flooding; crafted JWTs that make Fosite's go-jose v3 parser spend unbounded CPU or crash | Rate-limiting, auto-expiry + cap on DCR clients (SR-5), login lockout (SR-6); lean surface (SR-10); client assertions refused before parsing, and only tokens the gateway signed reach go-jose (signature checked first) |
 | **Elevation** | Auth bypass via gateway bug | Vetted OAuth lib (SR-1); fail-closed (SR-3); defense-in-depth — upstream auth still required, internal services not exposed (SR-7) |
 
 ## Accepted risks (by design)

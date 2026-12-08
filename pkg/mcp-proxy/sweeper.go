@@ -11,23 +11,30 @@ import (
 // limiters holds the per-IP token buckets and the login lockout. In-memory by
 // design (GR-3); they are swept alongside the expired records.
 type limiters struct {
-	register  *ratelimit.Limiter
-	token     *ratelimit.Limiter
-	login     *ratelimit.Limiter
-	authorize *ratelimit.Limiter
-	lockout   *ratelimit.Lockout
+	register   *ratelimit.Limiter
+	token      *ratelimit.Limiter
+	revoke     *ratelimit.Limiter
+	introspect *ratelimit.Limiter
+	login      *ratelimit.Limiter
+	authorize  *ratelimit.Limiter
+	lockout    *ratelimit.Lockout
 }
 
 // newLimiters builds the abuse-protection buckets and the login lockout
 // (SR-5/SR-6). The rate expressions are already validated, so parseLimit
-// cannot fail here.
+// cannot fail here. Revocation and introspection authenticate clients the
+// way the token endpoint does (SPEC §1.9/§1.10), so RATE_LIMIT_TOKEN sets
+// their limit too — each in a bucket of its own, so revoking does not spend
+// the budget for new tokens.
 func newLimiters(cfg Config) limiters {
 	return limiters{
-		register:  ratelimit.NewLimiter(parseLimit(cfg.RateLimitRegister)),
-		token:     ratelimit.NewLimiter(parseLimit(cfg.RateLimitToken)),
-		login:     ratelimit.NewLimiter(parseLimit(cfg.RateLimitLogin)),
-		authorize: ratelimit.NewLimiter(parseLimit(cfg.RateLimitAuthorize)),
-		lockout:   ratelimit.NewLockout(cfg.LoginLockoutThreshold, cfg.LoginLockoutDuration),
+		register:   ratelimit.NewLimiter(parseLimit(cfg.RateLimitRegister)),
+		token:      ratelimit.NewLimiter(parseLimit(cfg.RateLimitToken)),
+		revoke:     ratelimit.NewLimiter(parseLimit(cfg.RateLimitToken)),
+		introspect: ratelimit.NewLimiter(parseLimit(cfg.RateLimitToken)),
+		login:      ratelimit.NewLimiter(parseLimit(cfg.RateLimitLogin)),
+		authorize:  ratelimit.NewLimiter(parseLimit(cfg.RateLimitAuthorize)),
+		lockout:    ratelimit.NewLockout(cfg.LoginLockoutThreshold, cfg.LoginLockoutDuration),
 	}
 }
 
@@ -71,6 +78,8 @@ func (d *dependencies) sweep(ctx context.Context, rc resolvedConfig, now time.Ti
 	}
 	d.limiters.register.Sweep(now)
 	d.limiters.token.Sweep(now)
+	d.limiters.revoke.Sweep(now)
+	d.limiters.introspect.Sweep(now)
 	d.limiters.login.Sweep(now)
 	d.limiters.authorize.Sweep(now)
 	d.limiters.lockout.Sweep(now)

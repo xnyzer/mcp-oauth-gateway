@@ -25,6 +25,14 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
   or crash it. The gateway now checks a token's signature with golang-jwt before Fosite parses
   it and refuses anything it did not sign.
 
+- **Revocation and introspection are rate-limited.** Both check a client's secret with bcrypt,
+  and neither had a limit — while client registration is open by default — so anyone could keep
+  the CPU busy with them. `RATE_LIMIT_TOKEN` (default `60/m` per IP) now also limits
+  `/.idp/revoke` and `/.idp/introspect`, each endpoint in a bucket of its own, so revoking does
+  not spend the budget for new tokens; `0` still switches all three off. **Config change:** a
+  client that sends more than 60 revocations or introspections a minute from one address now
+  gets `429`; no known client does.
+
 ## [0.5.0] — 2026-10-13
 
 A maintenance release with three hardening fixes for OIDC logins. **Most deployments have nothing

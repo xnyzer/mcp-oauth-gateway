@@ -35,14 +35,16 @@ type IDPRouter struct {
 	// cimdResolver serves the consent page the name a CIMD client declares
 	// (SPEC §1.5). It is the same resolver fosite's client source uses, so the
 	// lookup is answered from that cache rather than by a second fetch.
-	cimdResolver       CIMDResolver
-	cimdEnabled        bool
-	dcrEnabled         bool
-	dcrClientTTL       time.Duration
-	dcrMaxClients      int
-	tokenRateLimit     gin.HandlerFunc
-	registerRateLimit  gin.HandlerFunc
-	authorizeRateLimit gin.HandlerFunc
+	cimdResolver        CIMDResolver
+	cimdEnabled         bool
+	dcrEnabled          bool
+	dcrClientTTL        time.Duration
+	dcrMaxClients       int
+	tokenRateLimit      gin.HandlerFunc
+	registerRateLimit   gin.HandlerFunc
+	authorizeRateLimit  gin.HandlerFunc
+	revokeRateLimit     gin.HandlerFunc
+	introspectRateLimit gin.HandlerFunc
 }
 
 // Config carries all options for the OAuth authorization-server surface
@@ -76,13 +78,18 @@ type Config struct {
 	// unlimited (SR-5).
 	DCRClientTTL  time.Duration
 	DCRMaxClients int
-	// TokenRateLimit / RegisterRateLimit / AuthorizeRateLimit guard the public
-	// token, registration and authorize endpoints (SR-5); nil disables. The
-	// authorize limit also bounds CIMD-resolution fetches driven by unique
-	// client IDs (SPEC §1.3).
-	TokenRateLimit     gin.HandlerFunc
-	RegisterRateLimit  gin.HandlerFunc
-	AuthorizeRateLimit gin.HandlerFunc
+	// TokenRateLimit / RegisterRateLimit / AuthorizeRateLimit /
+	// RevokeRateLimit / IntrospectRateLimit guard the public token,
+	// registration, authorize, revocation and introspection endpoints (SR-5);
+	// nil disables. The authorize limit also bounds CIMD-resolution fetches
+	// driven by unique client IDs (SPEC §1.3). Revocation and introspection
+	// check client secrets with bcrypt, so an unlimited caller could keep the
+	// CPU busy with them.
+	TokenRateLimit      gin.HandlerFunc
+	RegisterRateLimit   gin.HandlerFunc
+	AuthorizeRateLimit  gin.HandlerFunc
+	RevokeRateLimit     gin.HandlerFunc
+	IntrospectRateLimit gin.HandlerFunc
 }
 
 const (
@@ -151,13 +158,15 @@ func NewIDPRouter(cfg Config) (*IDPRouter, error) {
 		cimdResolver:        cfg.CIMDResolver,
 		// The resolver's presence is what makes CIMD work, so it is also
 		// what the metadata advertises — the two cannot drift apart.
-		cimdEnabled:        cfg.CIMDResolver != nil,
-		dcrEnabled:         cfg.DCREnabled,
-		dcrClientTTL:       cfg.DCRClientTTL,
-		dcrMaxClients:      cfg.DCRMaxClients,
-		tokenRateLimit:     cfg.TokenRateLimit,
-		registerRateLimit:  cfg.RegisterRateLimit,
-		authorizeRateLimit: cfg.AuthorizeRateLimit,
+		cimdEnabled:         cfg.CIMDResolver != nil,
+		dcrEnabled:          cfg.DCREnabled,
+		dcrClientTTL:        cfg.DCRClientTTL,
+		dcrMaxClients:       cfg.DCRMaxClients,
+		tokenRateLimit:      cfg.TokenRateLimit,
+		registerRateLimit:   cfg.RegisterRateLimit,
+		authorizeRateLimit:  cfg.AuthorizeRateLimit,
+		revokeRateLimit:     cfg.RevokeRateLimit,
+		introspectRateLimit: cfg.IntrospectRateLimit,
 	}, nil
 }
 
@@ -226,8 +235,8 @@ func (a *IDPRouter) SetupRoutes(router gin.IRouter) {
 	router.GET(AuthorizationReturnEndpoint, a.authRouter.RequireAuth(), a.handleAuthorizationReturnForm)
 	router.POST(AuthorizationReturnEndpoint, a.authRouter.RequireAuth(), a.authRouter.RequireCSRF(), a.handleAuthorizationReturn)
 	router.POST(TokenEndpoint, withRateLimit(a.tokenRateLimit, a.handleToken)...)
-	router.POST(IntrospectionEndpoint, a.handleIntrospect)
-	router.POST(RevocationEndpoint, a.handleRevoke)
+	router.POST(IntrospectionEndpoint, withRateLimit(a.introspectRateLimit, a.handleIntrospect)...)
+	router.POST(RevocationEndpoint, withRateLimit(a.revokeRateLimit, a.handleRevoke)...)
 	if a.dcrEnabled {
 		router.POST(RegistrationEndpoint, withRateLimit(a.registerRateLimit, a.handleRegister)...)
 	}

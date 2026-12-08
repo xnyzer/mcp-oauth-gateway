@@ -2,10 +2,10 @@
 id: F-037
 title: Keep untrusted JWTs away from the go-jose v3 parser in Fosite
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-08
-done:
+done: 2026-12-08
 depends-on:
 superseded-by:
 ---
@@ -95,10 +95,15 @@ crash, and go-jose v4 comes with the next Fosite release (see Decisions).
   `TestIntrospectionRefusesForgedTokensBeforeParsing`; `TestIntrospectionReportsExpiredOwnTokenInactive`
   (red without the wait); `TestFositeSigner_LeavesExpiredOwnTokensToFosite` (red when the
   pre-check validates claims)
-- [ ] AC-5 — Given `RATE_LIMIT_TOKEN` (default `60/m`), when one client IP exceeds it at
+- [x] AC-5 — Given `RATE_LIMIT_TOKEN` (default `60/m`), when one client IP exceeds it at
   `/.idp/revoke` or `/.idp/introspect`, then further requests get `429 temporarily_unavailable`
   and a `rate_limited` event that names the endpoint; each endpoint has its own bucket, so
   exhausting `/revoke` does not throttle `/token`; `RATE_LIMIT_TOKEN=0` disables all three.
+  — proof: `TestE2ERevocationAndIntrospectionRateLimits` through the assembled gateway (the
+  second request to `/revoke` and to `/introspect` gets `429 temporarily_unavailable`, `/token`
+  keeps its full budget, `rate_limited` events for `revoke`, `introspect` and `token`; with `0`
+  no `429`); red with the routes unlimited, with revocation sharing the token bucket, and with
+  revocation ignoring the setting
 
 ### Edge cases
 
@@ -311,3 +316,25 @@ F-037a's test helper was split so a forged header can carry any signature segmen
 - Fosite rounds an access token's expiry to the second and still accepts the second of `exp`, so
   a token stays valid up to 1.5 s past its TTL; the expired-token test waits TTL + 2 s. Not a
   gateway fault.
+
+### F-037c — done 2026-12-08
+
+**Implemented:** two more limiters in `pkg/mcp-proxy/sweeper.go`, `revoke` and `introspect`, built
+from `RATE_LIMIT_TOKEN` and swept with the others; `pkg/mcp-proxy/router.go` hands them to the
+authorization server as middleware named `revoke` and `introspect`, and `pkg/idp/idp.go` mounts
+them on `/.idp/revoke` and `/.idp/introspect` the way `/token` has its own. The test drives the
+assembled gateway, in a file of its own (`pkg/mcp-proxy/e2e_ratelimit_test.go`) because
+`e2e_test.go` is already past the 300-line target; the e2e harness takes an optional logger to
+observe auth events. SPEC §1.9, §1.10, §3 and SR-5, the THREAT-MODEL's DoS row, the README
+table, `.env.example`, the flag help, and a third changelog entry marked as a config change.
+
+**Decisions:** none beyond those under Specification.
+
+**Deviation from plan:** the test runs through the assembled gateway in `pkg/mcp-proxy` instead
+of next to the endpoint test in `pkg/idp` — only there do the real setting, the endpoint names
+and `0` meet; an `idp` test would have repeated it with hand-built limiters. SR-5 named only
+`/register` and `/token` and now lists all four limited OAuth endpoints. EC-6 holds by
+construction, as it does for `/token`: the trusted proxies are set once on the engine, and the
+new routes use the same middleware, keyed on the resolved client IP.
+
+**Findings:** the independent review found nothing.

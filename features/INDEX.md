@@ -44,12 +44,11 @@ with its reasons.
 
 _As of 2026-12-08._
 
-1. [F-037](F-037-keep-untrusted-jwts-away-from-the-go-jose.md) — unauthenticated CPU exhaustion through Fosite's go-jose v3 parser, no upstream fix; ships with [F-036](F-036-raise-the-go-toolchain-the-gateway-ships.md).
-2. [F-036](F-036-raise-the-go-toolchain-the-gateway-ships.md) — two reachable standard-library vulnerabilities in the shipped binary, one a remote server crash.
-3. [F-032](F-032-harden-the-repository-and-the-supply.md) — the free GitHub security features are off and CI does not scan the shipped image.
-4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-5. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
-6. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+1. [F-036](F-036-raise-the-go-toolchain-the-gateway-ships.md) — two reachable standard-library vulnerabilities in the shipped binary, one a remote server crash; its patch release also ships the go-jose guard.
+2. [F-032](F-032-harden-the-repository-and-the-supply.md) — the free GitHub security features are off and CI does not scan the shipped image.
+3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+4. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
+5. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -63,12 +62,12 @@ _As of 2026-12-08._
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-036](F-036-raise-the-go-toolchain-the-gateway-ships.md) | Raise the Go toolchain the gateway ships with | BACKLOG |  |
-| [F-037](F-037-keep-untrusted-jwts-away-from-the-go-jose.md) | Keep untrusted JWTs away from the go-jose v3 parser in Fosite | IN-PROGRESS |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-037](F-037-keep-untrusted-jwts-away-from-the-go-jose.md) | Keep untrusted JWTs away from the go-jose v3 parser in Fosite | DONE | 2026-12-08 |
 | [F-031](F-031-bring-dependencies-and-the-platform-up.md) | Bring dependencies and the platform up to date | DONE | 2026-10-13 |
 | [F-029](F-029-close-reachable-vulnerabilities-and-scan.md) | Close reachable vulnerabilities and scan the toolchain we ship | DONE | 2026-10-12 |
 | [F-030](F-030-show-the-running-version-on-the-settings.md) | Show the running version on the settings page | DONE | 2026-10-12 |
