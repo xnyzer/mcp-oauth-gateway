@@ -67,9 +67,10 @@ Out of scope (please report upstream):
 | latest 0.x release | ✅ |
 | older releases | ❌ — upgrade to the latest release |
 
-Dependencies are monitored via Dependabot alerts and a weekly `govulncheck` CI run;
-security fixes ship as patch releases announced through GitHub releases and security
-advisories.
+Dependencies are monitored via Dependabot alerts and security updates, a weekly `govulncheck`
+CI run, and a weekly scan of the latest release image's OS packages (Grype); CodeQL analyses
+the code, and secret scanning with push protection guards the repository. Security fixes ship
+as patch releases announced through GitHub releases and security advisories.
 
 ## Safe harbor
 

@@ -59,6 +59,13 @@ jobs:
           build-args: |
             VERSION=ci
           tags: mcp-oauth-gateway:ci
+      # The image's OS packages against known vulnerabilities with a fix —
+      # the part of the image govulncheck does not see (F-032).
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: just grype
+      - name: OS packages of the image have no fixable vulnerability
+        run: just scan-image docker:mcp-oauth-gateway:ci
       - name: binary runs in the runtime image
         run: docker run --rm mcp-oauth-gateway:ci --version
       # Waiting for the image's own HEALTHCHECK covers more than invoking the

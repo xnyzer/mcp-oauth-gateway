@@ -49,7 +49,8 @@
   was completed (F-006b: 0 crit / 1 high / 9 med / 19 low — all fixed across F-006b/F-007/F-012)
   and vetted-library use (SR-1, Ory Fosite) is non-negotiable. The review was an **internal**
   adversarial audit, not an external third-party pentest; security is maintained continuously
-  (Dependabot + weekly `govulncheck`), not "finished".
+  (Dependabot, weekly `govulncheck`, a weekly Grype scan of the release image's OS packages,
+  CodeQL; actions pinned by commit, F-032), not "finished".
 - **Fosite still carries go-jose v3**, which has no fixed release for GHSA-mgcc-cww5-fp2q,
   GHSA-vvm8-gf78-28g4 and GHSA-4w3g-jfj2-cw2q; v4 is expected with Fosite's next release. Until
   then the gateway keeps untrusted input away from it: assertion-based client authentication is

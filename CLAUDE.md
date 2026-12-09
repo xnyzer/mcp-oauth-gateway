@@ -49,8 +49,8 @@ Project notes — knowledge with no other place in the repo: @docs/notes.md
 <!-- /section:claude-startup -->
 
 Before changing code, read the three binding documents above. Security fixes ship as
-patch releases (tag → release workflow); Dependabot + weekly govulncheck watch the
-dependencies.
+patch releases (tag → release workflow); Dependabot, weekly govulncheck and a weekly Grype
+scan of the release image watch the dependencies, CodeQL the code (F-032).
 
 <!-- section:claude-conventions -->
 ## Conventions

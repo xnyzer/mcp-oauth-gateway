@@ -5,6 +5,16 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
+## [Unreleased]
+
+### Security
+
+- **The supply chain is checked more closely.** CI scans the OS packages of every image it
+  builds for known vulnerabilities that have a fix, and a weekly run scans the image of the
+  latest release for both architectures (Grype). Every GitHub Action is pinned to a commit, and
+  the repository refuses any other reference; CodeQL analyses the code. A release stops when
+  its runtime base image is not the registry's current one. Nothing changes for deployments.
+
 ## [0.5.1] — 2026-12-09
 
 A security release. It closes two vulnerabilities in the Go standard library that the gateway

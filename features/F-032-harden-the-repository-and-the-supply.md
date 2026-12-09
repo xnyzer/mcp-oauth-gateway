@@ -55,10 +55,15 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
   each change: `secret_scanning`, `secret_scanning_push_protection` and
   `dependabot_security_updates` enabled, automated security fixes enabled, vulnerability alerts
   on (204), private vulnerability reporting enabled
-- [ ] AC-2 — Given every workflow in `.github/workflows/`, when it references an action, then the
+- [x] AC-2 — Given every workflow in `.github/workflows/`, when it references an action, then the
   reference is a full 40-character commit SHA with the release as a trailing comment, and the
   repository's Actions policy requires SHA pins. With the policy on, a workflow that still
   references an action by tag is refused by GitHub before it runs; the pinned workflows run green.
+  — proof: CI (check, workflow-lint, image-build), `vulncheck` and CodeQL ran green on `main` at
+  `e9ce6ec` with every action SHA-pinned and the repository policy on; red sample: a manual
+  `vulncheck` run at `v0.5.1` was refused while setting up the job ("…is not allowed … because all
+  actions must be pinned to a full-length commit SHA"); `release.yml` uses Node actions only, its
+  first pinned run is the next release
 - [x] AC-3 — Given the builder pinned on the patch tag `golang:1.27.5-bookworm` (digest kept),
   when the image is built, then the F-036 guard passes, and it still fails when the `toolchain`
   line of `go.mod` names another release. Dependabot's update log for the docker ecosystem shows
@@ -78,16 +83,22 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
 - [ ] AC-5 — Given the latest published release on GHCR, when the `vulncheck` workflow runs — weekly,
   on push and by hand — then a second job scans that image for linux/amd64 and linux/arm64 with
   the rule of AC-4, and a finding turns the run red.
-- [ ] AC-6 — Given `.github/workflows/codeql.yml` from the coding-kit template, configured for Go,
+- [x] AC-6 — Given `.github/workflows/codeql.yml` from the coding-kit template, configured for Go,
   when it runs on `main`, then it finishes green and uploads its results to code scanning; every
   alert of the first run is either filed as an F-number (real) or dismissed with a reason (false
   positive). If most alerts of the first run are false positives, the workflow goes again and the
-  `skip` row records why.
-- [ ] AC-7 — Given the runtime base pinned in the `Dockerfile` (`distroless/static-debian13:nonroot`),
+  `skip` row records why. — proof: CodeQL on `main` at `e9ce6ec` green and uploaded (CodeQL
+  2.27.6, 34 queries, 0 results); 0 open alerts, so nothing to triage; it scanned 65 of 65
+  non-test Go files and 5 of 5 HTML templates, built by autobuild with go1.27.5, which Go fetched
+  for the `toolchain` line
+- [x] AC-7 — Given the runtime base pinned in the `Dockerfile` (`distroless/static-debian13:nonroot`),
   when a release is cut — a just recipe before tagging, and the release workflow before it builds
   — then a pinned digest that is not the registry's current `nonroot` digest stops the release
   with a message that names both digests; a current digest lets it pass. Dependabot does not
-  track this digest (AC-3).
+  track this digest (AC-3). — proof: `just check-runtime-base` green against the pinned digest;
+  red in scratch copies with the older digest from F-031d (both digests named), with an
+  unreachable registry (EC-6) and without a digest pin; `release.yml` runs the same script before
+  it builds — its first live run is the next release
 
 ### Edge cases
 
@@ -356,3 +367,48 @@ the API with the operator's go and read back).
 **Findings:**
 - The template's `codeql.yml` sets `build-mode: none`, which CodeQL does not support for Go →
   offer the fix to the template (`propose-to-template`).
+
+### F-032c — done 2026-12-09
+
+**Implemented:** Grype 0.122.1 is pinned in `mise.toml` and locked for all seven platforms
+(checksums, cosign provenance). `scripts/scan-image.sh` (`just scan-image IMAGE [PLATFORM]`)
+scans an image's OS packages: the gateway binary is excluded, Grype reports only
+vulnerabilities that have a fix, the script counts them and fails on any, prints the OS
+packages it scanned and fails when there are none. CI's `image-build` job scans the image it
+loaded; `vulncheck.yml` has a second job, `image-scan`, that scans the latest release on GHCR
+for linux/amd64 and linux/arm64. `scripts/check-runtime-base.sh` (`just check-runtime-base`)
+compares the runtime base's pinned digest with the registry's current one for its tag, and
+`release.yml` runs it before it builds. `CONTRIBUTING.md`, `SECURITY.md`, `THREAT-MODEL.md`,
+`CLAUDE.md` and `CHANGELOG.md` name the new checks; the convention overrides cover `ci.yml`,
+`mise.toml` and the `justfile`.
+
+Proven locally (AC-4): the published 0.5.1 image is green for linux/amd64 and linux/arm64, with
+`base-files`, `ca-certificates`, `media-types`, `netbase`, `tzdata` and `tzdata-legacy` read;
+red samples — `debian:12.0-slim` fails with 152 vulnerabilities that have a fix (as many as the
+report lists), an image without OS packages fails, and without the exclusion 106 Go modules
+show up where the scan reads none.
+
+**Decisions:**
+- OS packages only by excluding the binary's path, not by ignore rules for Go matches: the
+  binary is not read at all, as AC-4 asks, and a moved binary would bring its modules back
+  loudly, not hide them.
+- Fixable findings are counted instead of passed through Grype's `--fail-on`: its lowest
+  threshold, negligible, sits above "unknown" in Grype's own order, so a fix whose severity
+  Debian has not assigned yet would pass (independent review, confirmed in Grype's source).
+- A scan that reads no OS packages fails on every run, and every run prints the packages it
+  read — a scanner that silently stops reading them would otherwise stay green (the F-029
+  lesson).
+- The runtime-base check reads gcr.io without a token; a registry that demands one fails it.
+
+**Deviation from plan:**
+- The logic lives in two scripts the recipes call: the Go template that counts the findings
+  clashes with just's own braces, and the project's other checks are scripts as well.
+- AC-4's CI part and AC-5 need the push; both stay open until the runs are in. AC-2 and AC-6
+  from F-032b were proven by the runs after the push of 2026-12-09 and are checked off here.
+
+**Findings:**
+- Grype's database takes about 3.5 GB unpacked; a local `just scan-image` needs that space.
+- The grouping works: Dependabot opened #41 with three action updates and closed #38 as
+  superseded by it.
+- Grype has no kit convention (`tool:grype unknown`) → proposal to the template offered
+  (`propose-to-template`), together with the CodeQL build mode from F-032b.

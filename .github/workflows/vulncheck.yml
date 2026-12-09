@@ -1,7 +1,9 @@
 name: vulncheck
 
 # Weekly + on push: govulncheck reports known vulnerabilities in the Go
-# toolchain and dependencies that are actually reachable from our code.
+# toolchain and dependencies that are actually reachable from our code;
+# image-scan checks the OS packages of the image users pull — the latest
+# release on GHCR — for known vulnerabilities that have a fix (F-032).
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -24,3 +26,24 @@ jobs:
           go-version-input: ""
           go-version-file: go.mod
           go-package: ./...
+
+  image-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: just grype
+      - name: OS packages of the latest release have no fixable vulnerability
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/${{ github.repository }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          # The release workflow tags the image with the version without its "v".
+          tag="$(gh release view --json tagName --jq .tagName)"
+          just scan-image "registry:$IMAGE:${tag#v}" "$PLATFORM"

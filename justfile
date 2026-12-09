@@ -65,3 +65,14 @@ license-check:
       if (f[1] != self && index(f[1], self "/") != 1) print f[1] "\t" lic
     }' "$report" > "$report.tsv"
     sh scripts/license-check.sh "$report.tsv"
+
+# IMAGE names its source: `registry:ghcr.io/…:0.5.1` reads the registry without Docker,
+# `docker:mcp-oauth-gateway:ci` a locally loaded image (details: scripts/scan-image.sh).
+# Scan an image's OS packages for known vulnerabilities that have a fix (Grype)
+scan-image $image $platform="linux/amd64":
+    sh scripts/scan-image.sh "$image" "$platform"
+
+# Run before tagging a release; release.yml runs it too (F-032).
+# Fail when the runtime base image is not the registry's current digest for its tag
+check-runtime-base:
+    sh scripts/check-runtime-base.sh

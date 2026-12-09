@@ -85,3 +85,9 @@ vulnerabilities.
   to the runtime base (distroless `nonroot`, PR #29), so Dependabot does not track its digest.
 - **Before a release, move the runtime base to the current digest.** Between releases a newer
   digest changes nothing that ships; the release is where the image is built.
+  `just check-runtime-base` says whether it is current, and the release workflow refuses to
+  build on an older one.
+- **The image's OS packages are scanned** for known vulnerabilities that have a fix: CI scans
+  every image it builds, and the weekly `vulncheck` run scans the image of the latest release
+  (`just scan-image`, Grype). A finding means the runtime base needs its current digest — or,
+  if distroless has not published the fix yet, a few days' wait.
