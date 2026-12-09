@@ -2,8 +2,8 @@
 id: F-036
 title: Raise the Go toolchain the gateway ships with
 type: fix
-status: BACKLOG
-size:
+status: PLANNED
+size: M
 created: 2026-11-22
 done:
 depends-on:
@@ -29,9 +29,11 @@ The `vulncheck` workflow has been red since its scheduled run on 2026-11-16.
 - *Reproduce:* the `vulncheck` workflow, or govulncheck locally under the toolchain of `go.mod`.
 
 **Solution sketch:**
-- Move the three pins together, as the project rule requires: the `toolchain` line of `go.mod`,
-  the exact `go` pin in `mise.toml`, and the digest-pinned `golang:1.27` builder image (a digest
-  that carries the new release). The `go` line stays.
+- Move the three pins together to **go1.27.5**, as the project rule requires: the `toolchain`
+  line of `go.mod`, the exact `go` pin in `mise.toml`, and the digest-pinned `golang:1.27` builder
+  image (a digest that carries the new release); a build guard keeps them together from then on.
+  The `go` line stays. The module set of PR #36 and the runtime digest of PR #29 ship in the same
+  release.
 - Prove it on the shipped artefact, not only on the source: govulncheck under the new toolchain,
   and the Go version embedded in the binary of the built image — the lesson of F-029.
 - A patch release through the tag → release workflow, the two advisories in the changelog, then
@@ -39,7 +41,166 @@ The `vulncheck` workflow has been red since its scheduled run on 2026-11-16.
 
 **Dependencies:** none.
 
-**To be analysed:** the three vulnerabilities in imported packages and the one in a required module
-that govulncheck reports as not called — which modules, whether they are F-033's frozen exporters,
-and whether a module bump closes them as well. Whether F-034 joins the same patch release — only if
-it does not delay this fix.
+**Analysed (2026-12-09):** the four findings govulncheck reports as not called are in
+`mark3labs/mcp-go`, `golang.org/x/net` (two) and `golang.org/x/crypto` — not F-033's frozen
+exporters; the module set of PR #36 closes all four (scan under go1.27.5: no vulnerability left).
+F-034 stays out of the patch release (see Decisions).
+
+## Specification
+
+### Acceptance criteria
+
+- [ ] AC-1 — Given the tree after F-036, when govulncheck runs under the toolchain that `go.mod`
+  names — locally and in the `vulncheck` workflow on `main` — then it reports no vulnerability at
+  all: none reachable, none in imported packages, none in required modules. Under v0.5.0's tree
+  (go1.27.2, the old modules) the same scan reports GO-2026-6859 and GO-2026-6809 as reachable.
+- [ ] AC-2 — Given the three Go pins — the `toolchain` line of `go.mod`, the `go` pin in
+  `mise.toml` with its `mise.lock` entries, and the digest of the `golang:1.27` builder — when
+  F-036 is built, then all three name go1.27.5, and the binary in the built image reports go1.27.5
+  as the release it was built with.
+- [ ] AC-3 — Given a builder image whose own Go release differs from the `toolchain` line of
+  `go.mod` — older or newer — when the image is built, locally or in CI's `image-build` job, then
+  the build fails with a message that names both releases; with matching releases it builds.
+- [ ] AC-4 — Given the module set of PR #36 and the current distroless runtime digest (PR #29),
+  when `just check` and the image build run, then both are green and the existing tests pass
+  unchanged — the gateway behaves as before.
+- [ ] AC-5 — Given the tag `v0.5.1`, when the release workflow finishes, then GHCR carries `0.5.1`
+  and `0.5` for linux/amd64 and linux/arm64, the GitHub release shows the CHANGELOG section
+  `[0.5.1]` with the F-037 and F-036 entries, and the binary in the published image reports
+  go1.27.5.
+- [ ] AC-6 — Given the deployment switched to 0.5.1, when the live probe of `docs/VERIFICATION.md`
+  §4 sends `client_assertion_type` to `/.idp/token`, then it answers `401` — 0.5.0 answers `400`;
+  the other scripted §4 checks pass, and Claude stays connected without a new authorization,
+  because the signing key carries over.
+
+### Edge cases
+
+- EC-1 — `golang:1.27-bookworm` moves to another digest before the build (a Debian rebuild, or a
+  new Go release) → pin the digest that carries the release `go.mod` names; a new Go release
+  moves all three pins together, which AC-3 enforces from then on.
+- EC-2 — Dependabot updates #36 or #29 before the push → take over the PR's state at build time
+  if its CI is green; after the push Dependabot closes both as obsolete; if it does not, close
+  them by hand with a pointer to the commit.
+- EC-3 — govulncheck reports something new at build time (the Go vulnerability database still
+  lacks go1.27.5's advisories, state 2026-12-04) → a module or toolchain bump that closes it
+  belongs in F-036; anything else is reported before the release.
+- EC-4 — `mise lock` finds no go1.27.5 download for one of the lockfile platforms → stop and
+  report; no platform is dropped from the lockfile.
+- EC-5 — the switch to 0.5.1 fails, or the probe still answers `400` → back to the pinned `0.5.0`
+  tag (no data-layer change since 0.5.0, so the volume and the signing key stay compatible), and
+  the cause is found before the next attempt.
+
+### Non-goals
+
+- No move to go-jose v4 and no Fosite bump: that arrives with the next Fosite release (F-037).
+- F-034 is not part of 0.5.1.
+- PR #37 (`mise-action`, CI only) and PR #31 (external contribution) are not part of this
+  feature or the release.
+- The `go` language line stays `1.27.0`.
+
+### Tests
+
+- AC-1 → `govulncheck -show verbose ./...` under the `go.mod` toolchain; the `vulncheck` workflow
+  run after the push; the counter-scan of v0.5.0 was run while preparing this spec (2026-12-09).
+- AC-2 → `go version` on the binary copied out of a locally built image (Docker must run); the
+  three pins compared by hand; `just check` green under mise's Go.
+- AC-3 → red sample: build with the `toolchain` line set to go1.27.4 and once to go1.27.6 — both
+  fail and name both releases; restored, the build passes; the CI `image-build` job runs the same
+  guard on every pull request.
+- AC-4 → `just check` and a local image build; CI on the push.
+- AC-5 → manual: the release run, `docker buildx imagetools inspect` for both platforms, the
+  release page, `go version` on the binary from the published image.
+- AC-6 → manual: the §4 probes against the public URL; a Claude tool call after the switch.
+
+### Embedding
+
+- Touches `go.mod`/`go.sum`, `mise.toml`/`mise.lock`, the `Dockerfile` (builder digest, guard,
+  runtime digest), `CHANGELOG.md` (`[Unreleased]` becomes `[0.5.1]`), `CODING-STANDARDS.md` §11
+  (the build now enforces that builder and `go.mod` agree) and the status lines of `CLAUDE.md`
+  (0.5.1 public and deployed).
+- After the push: Dependabot closes #36 and #29; the `vulncheck` workflow turns green; the three
+  go-jose alerts stay open (F-037 decision).
+- The guard turns every future Dependabot bump of the builder digest that carries a new Go
+  release red until `go.mod` and `mise.toml` move along — intended, and the earliest signal of a
+  Go patch release.
+- No conflict with the goals, non-goals or an ADR; no follow-up feature.
+
+### Open questions
+
+None.
+
+### Decisions
+
+- 2026-12-09 — **go1.27.5 instead of go1.27.4:** the newest patch release, with further security
+  fixes in `net/http`, `encoding/json` and `mime/multipart`; the Go vulnerability database does
+  not list them yet, so govulncheck cannot judge their reachability — for a public HTTP server
+  that is reason enough.
+- 2026-12-09 — **PR #36 taken over locally** as a commit of its own, not merged on GitHub:
+  nothing leaves the machine before the push, and the local commits stay as they are.
+- 2026-12-09 — **PR #29 joins 0.5.1**, with the distroless digest current at build time: it is
+  the runtime base of the shipped image.
+- 2026-12-09 — **A build guard in the `Dockerfile`** (Claude's proposal, accepted): with
+  `GOTOOLCHAIN=auto` an older builder downloads the release `go.mod` names, but a newer one builds
+  silently with its own — then CI tests another release than the one that ships (the F-029
+  lesson).
+- 2026-12-09 — **F-034 stays out of 0.5.1:** it is not specified yet, and waiting for it would
+  delay the fix for a remote crash.
+- 2026-12-09 — **Release 0.5.1** (patch): security fixes ship as patch releases; it also ships
+  F-037.
+
+## Plan
+
+**Size:** M — about eight files with small changes and a solution at hand, but it changes the
+shipped artefact and ends in a release and a deployment.
+
+**Approach:** move the dependencies first, then the toolchain and the images, then ship — each
+step proven on what ships, not only on the source.
+- **Modules:** `go.mod` and `go.sum` exactly as PR #36's head (or its state at build time, EC-2),
+  as a local commit of our own.
+- **Toolchain:** the three pins to go1.27.5; `mise.lock` regenerated so that only the `go` entry
+  moves.
+- **Guard:** one `RUN` line in the builder stage, before `go mod download`, compares the builder
+  image's own Go release (queried with `GOTOOLCHAIN=local`, so nothing is downloaded) with the
+  `toolchain` line of `go.mod` and fails with both names on any difference. A missing `toolchain`
+  line fails too.
+- **Rejected:** `GOTOOLCHAIN=local` in the builder instead of a guard — an older image would then
+  build silently with its own release, because the `go` line (`1.27.0`) is still met; a static
+  check in `just check` — it cannot see which Go a digest carries without pulling the image.
+- No new dependency (versions move only; PR #36 adds no module, the licence check runs in
+  `just check`), no new endpoint, no new configuration; nothing new enters the stack, so the
+  standards detection has no finding.
+
+### F-036a — Take over the module set of PR #36
+
+- `go.mod`/`go.sum` from PR #36; `go mod tidy -diff` empty.
+- `CHANGELOG.md` `[Unreleased]`: one Security entry for the module updates — mcp-go
+  (GO-2026-6911), x/net (GO-2026-6866, GO-2026-6860), x/crypto (GO-2026-5932), present in the
+  build though not called.
+- Proof: `just check` green (still under go1.27.2); govulncheck shows only the two
+  standard-library findings, which F-036b closes.
+- Fulfils the module half of AC-1 and AC-4.
+
+### F-036b — Toolchain go1.27.5, builder guard and runtime digest
+
+- `go.mod` `toolchain go1.27.5`; `mise.toml` `go = "1.27.5"` and `mise.lock`; `Dockerfile`: the
+  `golang:1.27-bookworm` digest that carries go1.27.5 (multi-arch index), the guard with a
+  comment saying why, and the current `distroless/static-debian13:nonroot` digest (PR #29 or
+  newer).
+- `CODING-STANDARDS.md` §11: the build now enforces that builder and `go.mod` agree.
+- `CHANGELOG.md` `[Unreleased]`: the Security entry for go1.27.5 (GO-2026-6859, GO-2026-6809 and
+  the further fixes of go1.27.4 and go1.27.5) and the refreshed runtime base.
+- Proof: govulncheck with no finding at all; `just check` green under mise's go1.27.5; a local
+  image build and `go version` on its binary (Docker Desktop must run); the guard's red samples
+  with `toolchain go1.27.4` and `go1.27.6`, `go.mod` backed up and restored by `diff`.
+- Fulfils AC-1 (local), AC-2, AC-3 and AC-4.
+
+### F-036c — Release 0.5.1 and deployment
+
+- `CHANGELOG.md`: `[Unreleased]` becomes `[0.5.1] — <date>`, committed before the tag, because
+  the release workflow reads that section.
+- Each outward step only on the user's explicit word: push `main` (CI and `vulncheck` green);
+  tag `v0.5.1` and push it; check GHCR tags and platforms, the release page and `go version` on
+  the published binary; deploy by the proven routine; the §4 probes and a Claude tool call.
+- After the deploy: the status lines of `CLAUDE.md` (0.5.1 public and deployed); #36 and #29
+  closed by Dependabot or by hand (EC-2).
+- Fulfils AC-1 (workflow), AC-5 and AC-6.
