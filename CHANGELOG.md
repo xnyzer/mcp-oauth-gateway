@@ -33,6 +33,17 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
   client that sends more than 60 revocations or introspections a minute from one address now
   gets `429`; no known client does.
 
+- **Modules with known vulnerabilities updated, though the gateway does not call the affected
+  code.** `github.com/mark3labs/mcp-go` 1.7.0 (was 1.2.1): server-side request forgery and a
+  credential leak through unvalidated redirects and SSE endpoint origins (GO-2026-6911);
+  `golang.org/x/net` 0.63.0 (was 0.61.0): two flaws in its HTML package (GO-2026-6866,
+  GO-2026-6860); `golang.org/x/crypto` 0.60.0 (was 0.58.0): its unmaintained `openpgp` package
+  (GO-2026-5932). govulncheck finds none of them reachable; they are updated so that no module
+  with a known vulnerability ships. In all, the step moves 48 modules to newer versions, among
+  them `golang-jwt` 5.4.0, which now rejects some malformed tokens it used to accept — the
+  gateway issues none, so working clients see no change. Two indirect modules are new:
+  `cenkalti/backoff/v7`, which replaces v5, and `go.opentelemetry.io/otel/sdk/trace/x`.
+
 ## [0.5.0] — 2026-10-13
 
 A maintenance release with three hardening fixes for OIDC logins. **Most deployments have nothing

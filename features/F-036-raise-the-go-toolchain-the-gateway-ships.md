@@ -2,7 +2,7 @@
 id: F-036
 title: Raise the Go toolchain the gateway ships with
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-11-22
 done:
@@ -204,3 +204,36 @@ step proven on what ships, not only on the source.
 - After the deploy: the status lines of `CLAUDE.md` (0.5.1 public and deployed); #36 and #29
   closed by Dependabot or by hand (EC-2).
 - Fulfils AC-1 (workflow), AC-5 and AC-6.
+
+## History
+
+### F-036a — done 2026-12-09
+
+**Implemented:** `go.mod` and `go.sum` taken over byte for byte from Dependabot PR #39, the
+successor of #36: 48 modules move to newer versions — among them `mark3labs/mcp-go` 1.2.1 →
+1.7.0, `golang.org/x/net` 0.61.0 → 0.63.0, `golang.org/x/crypto` 0.58.0 → 0.60.0 and
+`golang-jwt` 5.3.1 → 5.4.0 — and two indirect modules are new (`cenkalti/backoff/v7` in place of
+v5, `go.opentelemetry.io/otel/sdk/trace/x`); Fosite does not move. The toolchain line stays
+go1.27.2 until F-036b. `CHANGELOG.md` `[Unreleased]` has a Security entry for the four module
+advisories and for golang-jwt's stricter parsing.
+Proven so far (AC-1 and AC-4 stay open until F-036b and F-036c): govulncheck under go1.27.2
+reports nothing in imported packages or required modules, only the two standard-library
+advisories F-036b closes; `just check` green with the tests unchanged (race detector,
+golangci-lint 0 issues, licence check 127 packages allowed, the two new modules included);
+`go mod tidy -diff` empty, `go mod verify` passes. The image is not yet built locally with the
+new modules (Docker was not running) — F-036b does that; PR #39's own CI built it, on a base
+without F-037.
+
+**Decisions:** golang-jwt 5.4.0 is taken along: its changes only tighten parsing — a token with
+a line break, `exp` of 0 in `MapClaims` or an `aud` of the wrong type is now rejected. The
+proxy checks bearer tokens with `MapClaims`, so it only becomes stricter (fail-closed), and the
+gateway issues no such token.
+
+**Deviation from plan:** PR #39 instead of #36, under EC-2: Dependabot closed #36 on the day of
+the build ("updatable in another way") and opened #39 with green CI — 48 instead of 33 updates,
+newer mcp-go, x/net and x/crypto, plus golang-jwt and the two new indirect modules, so the
+plan's "PR #36 adds no module" (true for #36) no longer holds. Where specification and plan name
+#36, #39 is meant; F-036c's closing of #36 applies to #39. The `mise-action` PR named in the
+non-goals, #37, was likewise replaced by #38 — still not part of this feature.
+
+**Findings:** none.
