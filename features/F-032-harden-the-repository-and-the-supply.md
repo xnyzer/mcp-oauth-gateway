@@ -2,10 +2,10 @@
 id: F-032
 title: Harden the repository and the supply chain
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-10-12
-done:
+done: 2026-12-09
 depends-on:
 superseded-by:
 ---
@@ -75,14 +75,22 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
   docker ecosystem, 2026-12-09 at 14:31, 15:01 and 15:07 UTC: `ignore-conditions` empty,
   `existing-pull-requests` #1, #7, #17 and #29 — #29 still listed after Dependabot had closed it
   itself at 15:05; `just check` green
-- [ ] AC-4 — Given an image built from the `Dockerfile`, when `just scan-image` scans it — locally
+- [x] AC-4 — Given an image built from the `Dockerfile`, when `just scan-image` scans it — locally
   and in CI's `image-build` job — then Grype lists the image's OS packages (at least
   `ca-certificates`, `tzdata`, `base-files`, `netbase`), the run fails on any OS-package
   vulnerability that has a fix, and passes otherwise; the Go binary is not scanned. An image with
   a known fixable OS-package vulnerability (an outdated Debian base) makes the same recipe fail.
-- [ ] AC-5 — Given the latest published release on GHCR, when the `vulncheck` workflow runs — weekly,
+  — proof: locally — the published 0.5.1 image green for linux/amd64 and linux/arm64 with six
+  Debian packages read; red samples: `debian:12.0-slim` with 152 vulnerabilities that have a fix,
+  an image without OS packages, and 106 Go modules without the exclusion — and in CI's
+  `image-build` at `cf4407e` (no vulnerabilities; `base-files`, `ca-certificates`, `media-types`,
+  `netbase`, `tzdata`, `tzdata-legacy` read)
+- [x] AC-5 — Given the latest published release on GHCR, when the `vulncheck` workflow runs — weekly,
   on push and by hand — then a second job scans that image for linux/amd64 and linux/arm64 with
-  the rule of AC-4, and a finding turns the run red.
+  the rule of AC-4, and a finding turns the run red. — proof: `vulncheck` on the push of
+  `cf4407e`: `image-scan` green for linux/amd64 and linux/arm64, each reading the six Debian
+  packages of the latest release, 0.5.1; the weekly schedule and the manual trigger run the same
+  job, and a finding fails it (AC-4's recipe)
 - [x] AC-6 — Given `.github/workflows/codeql.yml` from the coding-kit template, configured for Go,
   when it runs on `main`, then it finishes green and uploads its results to code scanning; every
   alert of the first run is either filed as an F-number (real) or dismissed with a reason (false
@@ -412,3 +420,6 @@ show up where the scan reads none.
   superseded by it.
 - Grype has no kit convention (`tool:grype unknown`) → proposal to the template offered
   (`propose-to-template`), together with the CodeQL build mode from F-032b.
+
+**Closed 2026-12-09:** the runs after the push of `cf4407e` proved AC-4's CI part and AC-5; every
+criterion of F-032 holds.
