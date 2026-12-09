@@ -2,8 +2,8 @@
 id: F-032
 title: Harden the repository and the supply chain
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: M
 created: 2026-10-12
 done:
 depends-on:
@@ -30,19 +30,229 @@ settings and workflow changes, no product code.
   them current (CODING-STANDARDS §7: pinned versions).
 - Scan the built container image for known vulnerabilities in CI and on a schedule, with a
   permissively licensed scanner — the image-level counterpart to `vulncheck.yml`.
-- Consider CodeQL code scanning; decide on signal versus noise before adopting it.
-- **Check that Dependabot still proposes base-image digests** (from F-031d). The runtime image
-  sat on a stale digest for weeks without a PR, although its tag had moved. Suspicion, unproven:
-  the digest PRs for both base images (#1, #7) were closed rather than merged in August — the
-  project applies bumps on `main` instead of merging — and Dependabot may not propose a digest
-  for the same tag again after that. Both tags changed in F-031d (`golang:1.27-bookworm`,
-  `static-debian13`), so it has new ones to track: watch whether a digest PR appears when one of
-  them moves, and read Dependabot's update log if none does. If the suspicion holds, the working
-  practice needs a counterpart — a scheduled check of the pinned digests, or letting Dependabot
-  record a superseded PR (`@dependabot close` / `ignore`) in a way that does not silence the next.
+- CodeQL code scanning through the template workflow; its first run decides signal versus noise
+  (AC-6).
+- **Dependabot and base-image digests** (from F-031d): closing a Dependabot PR by hand silences
+  the tag it proposed. The builder therefore moves to a tag that names the Go release, and a
+  superseded PR is closed without leaving an ignore condition behind (AC-3).
 
-**To be analysed:** which image scanner (licence, maintenance, false-positive rate on a
-distroless static image); whether CodeQL adds anything over golangci-lint + `govulncheck`;
-what exactly makes Dependabot stop proposing a digest.
+**Analysed (2026-12-09):** the scanner is Grype (Decisions); CodeQL is adopted on trial (AC-6);
+the digest silence fits Dependabot's ignore-on-close, which for a tag-and-digest pin covers every
+later digest of the same tag. All four cases match: after #1, #7 and #17 were closed by hand, no
+digest PR came for that tag although it moved; #29 only came because `static-debian13` was a new
+image name. Dependabot's `show … ignore conditions` turns the match into proof (AC-3).
 
 **Dependencies:** none.
+
+## Specification
+
+### Acceptance criteria
+
+- [ ] AC-1 — Given the repository's security settings, when they are read through the GitHub API,
+  then secret scanning, push protection and Dependabot security updates report `enabled`, and
+  Dependabot alerts and private vulnerability reporting are still on. Before F-032 the first three
+  report `disabled` (read 2026-12-09).
+- [ ] AC-2 — Given every workflow in `.github/workflows/`, when it references an action, then the
+  reference is a full 40-character commit SHA with the release as a trailing comment, and the
+  repository's Actions policy requires SHA pins. With the policy on, a workflow that still
+  references an action by tag is refused by GitHub before it runs; the pinned workflows run green.
+- [ ] AC-3 — Given the builder pinned on the patch tag `golang:1.27.5-bookworm` (digest kept),
+  when the image is built, then the F-036 guard passes, and it still fails when the `toolchain`
+  line of `go.mod` names another release. Dependabot's own answer to its `show … ignore
+  conditions` command lists no condition that silences the pinned builder tag or
+  `distroless/static-debian13`; before the fix it lists the conditions that closing #17 (and #29)
+  left behind — the proof of the cause. `CONTRIBUTING.md` describes how a superseded Dependabot PR
+  is closed without silencing the next one.
+- [ ] AC-4 — Given an image built from the `Dockerfile`, when `just scan-image` scans it — locally
+  and in CI's `image-build` job — then Grype lists the image's OS packages (at least
+  `ca-certificates`, `tzdata`, `base-files`, `netbase`), the run fails on any OS-package
+  vulnerability that has a fix, and passes otherwise; the Go binary is not scanned. An image with
+  a known fixable OS-package vulnerability (an outdated Debian base) makes the same recipe fail.
+- [ ] AC-5 — Given the latest published release on GHCR, when the `vulncheck` workflow runs — weekly,
+  on push and by hand — then a second job scans that image for linux/amd64 and linux/arm64 with
+  the rule of AC-4, and a finding turns the run red.
+- [ ] AC-6 — Given `.github/workflows/codeql.yml` from the coding-kit template, configured for Go,
+  when it runs on `main`, then it finishes green and uploads its results to code scanning; every
+  alert of the first run is either filed as an F-number (real) or dismissed with a reason (false
+  positive). If most alerts of the first run are false positives, the workflow goes again and the
+  `skip` row records why.
+
+### Edge cases
+
+- EC-1 — Grype lists no OS packages for the distroless image → AC-4 fails at the package check;
+  switch to Trivy (binary pinned through mise, a release after the March 2026 incident) and record
+  the reason in Decisions.
+- EC-2 — Debian has a fix, but distroless has not yet published a digest that carries it → the
+  scan stays red; wait for the distroless rebuild (usually days). If that blocks urgent work, an
+  ignore entry for exactly that vulnerability, with its reason, which the commit moving the digest
+  removes.
+- EC-3 — Dependabot's `show` lists no ignore condition → the suspicion is disproved; the operator
+  reads the Dependabot update log of the docker ecosystem (repository Insights → Dependency graph
+  → Dependabot) and the cause found goes into History. The patch-tag pin stays regardless (see
+  Decisions).
+- EC-4 — A composite action references inner actions by tag → the SHA policy refuses it; replace
+  the step instead of switching the policy off. Checked 2026-12-09: `golang/govulncheck-action` v1
+  pins its inner actions by SHA, every other action used (CodeQL's `init`/`analyze` included) is
+  a Node action.
+- EC-5 — CodeQL does not support the template's `build-mode: none` for Go → use the mode CodeQL
+  supports for Go, register the deviation as an `adapt` row, and offer the fix to the template
+  (`propose-to-template`).
+
+### Non-goals
+
+- No switch to Renovate (see Decisions).
+- No scan of the Go binary in the image: govulncheck (reachable, standard library included) and
+  Dependabot alerts (every module) cover it.
+- No live test of push protection: if the gate failed, a credential-shaped string would land in a
+  public repository.
+- No rulesets for `main` or the release tags and no immutable releases — also free, but they
+  change how the maintainer pushes and tags; a follow-up of their own if wanted.
+
+### Tests
+
+- AC-1 → `gh api` on the repository before (recorded) and after; the setting changes go through
+  the API with the operator's go, one by one.
+- AC-2 → every `uses:` line checked against the SHA format; red sample: with the policy on, a
+  manual run of `vulncheck` at the commit before the pins is refused; after the push, CI,
+  `vulncheck` and CodeQL run green. `release.yml` only runs on a tag — its actions are all Node
+  actions, so the policy has nothing transitive to refuse; the next release proves it.
+- AC-3 → a local image build with the patch tag; red sample: `toolchain` line set to another
+  release, the build fails at the guard; Dependabot's `show` answer before and after the cleanup
+  (PR comments, operator go).
+- AC-4 → `just scan-image` against the published 0.5.1 image (package list, green); red sample: the
+  same recipe against an outdated Debian image fails; CI's `image-build` job on the push.
+- AC-5 → a manual run of `vulncheck` after the push; both platforms in the log.
+- AC-6 → the first CodeQL run on `main`; the triage list goes into History.
+
+### Embedding
+
+- **Touches:** `.github/workflows/ci.yml`, `release.yml`, `vulncheck.yml`, the new `codeql.yml`,
+  `.github/dependabot.yml`, the `Dockerfile` (builder tag), `mise.toml`/`mise.lock` and the
+  `justfile` (Grype, `scan-image`), `.claude/convention-overrides.md`, `CODING-STANDARDS.md` §7
+  (actions pinned by SHA, enforced) and §11 (builder on the patch tag), `SPEC.md` §3.3 (builder
+  tag), `SECURITY.md`, `THREAT-MODEL.md` and `CLAUDE.md` (what watches the supply chain),
+  `CONTRIBUTING.md` (a short dependency-update section — SR-11 asks for a documented update path,
+  and none exists), `CHANGELOG.md`.
+- **Outward actions**, each with the operator's go at build time: three repository settings, the
+  Actions policy, Dependabot comments (`show`, `unignore`), dismissing CodeQL alerts.
+- **Silent assumptions:** with SHA pins Dependabot proposes every action release, not only majors
+  (#38 already shows it for `mise-action`) — more PRs, so the github-actions updates are grouped
+  into one weekly PR like the Go modules. Dependabot security updates may open PRs for modules the
+  project bumps on `main` anyway; Dependabot closes those itself after the push, as it does with
+  the go-modules group. The three go-jose alerts get no PR (no fixed v3) and stay open (F-037).
+- **Template:** Grype has no kit convention (detection: `tool:grype unknown`) — built by hand in
+  `mise.toml` and the `justfile`, offered to the template afterwards. `codeql.yml` is a managed
+  template file: taken from the current template, its `skip` row removed; its baseline arrives
+  with the next `/coding-kit:update-conventions`.
+- **No conflict** with the goals, non-goals or an ADR. SR-11 (maintained dependencies, documented
+  update path) is served better than before.
+- **Follow-up:** rulesets and immutable releases (non-goals) — offered via `/add-feature`.
+
+### Open questions
+
+None.
+
+### Decisions
+
+- 2026-12-09 — **Dependabot stays; no switch to Renovate** (operator, as recommended): Dependabot is
+  part of GitHub — no third-party app with write access to an auth boundary — and the digest
+  problem has a cheap fix. Cost: the `go` pin in `mise.toml` keeps moving by hand, together with
+  `go.mod` and the builder (CODING-STANDARDS §11). The `renovate.json` row in the
+  convention-overrides records this instead of "decided in F-032".
+- 2026-12-09 — **Grype as the image scanner** (operator, as recommended): Apache-2.0, reads the
+  package data of distroless images. Trivy, also Apache-2.0, stays the fallback (EC-1): its action
+  tags and a release carried malicious code in March 2026.
+- 2026-12-09 — **The scan covers OS packages only** (operator, as recommended): govulncheck already
+  checks Go code and the standard library for reachability, Dependabot every module; a scan of the
+  whole image would repeat both without reachability and need an ignore file as a second home for
+  the F-037 decision.
+- 2026-12-09 — **CodeQL through the template workflow** (operator, as recommended), with the rule
+  for the first run in AC-6.
+- 2026-12-09 — **The builder is pinned on the patch tag** (Claude's proposal): closing a Dependabot
+  PR silences the tag it proposed, and a Dependabot experiment from May 2026 (merged, rollout
+  unclear) suppresses digest-only updates within an unchanged tag. With a tag that names the Go
+  release, every Go update is a version change that both leave alone; the F-036 guard and the rule
+  that the three Go pins move together stay. The distroless runtime has no version tags; for it,
+  the digest PR remains, with the weekly scan of the published image as the net.
+
+## Plan
+
+**Size:** M — about fifteen files with small changes each (workflows, configuration, docs), no
+product code; two open points are settled by checks during the build (Grype on distroless,
+CodeQL's build mode for Go); it reaches repository settings and CI, not the auth code.
+
+**Approach:** settings and the digest cause first, then the pins, then the scan — each proven on
+what GitHub and the image actually do, not on the files alone.
+- **Settings** through the GitHub API with the operator's go, one at a time, read back after each.
+- **Digest:** Dependabot's `show` command proves the cause, `unignore` clears what closing left
+  behind. The builder `FROM` names `golang:1.27.5-bookworm` with the digest it already has — that
+  tag points at exactly this digest (checked 2026-12-09), so the build does not change.
+- **Pins:** each `uses:` gets the commit SHA of the release its current tag resolves to, with
+  that release as a comment — no version moves in this step, so behaviour stays the same. Then
+  the repository policy, then the push.
+- **Grype through mise and just:** pinned in `mise.toml`, checksums for all seven lockfile
+  platforms in `mise.lock`; one recipe `just scan-image` runs the same scan locally and in CI.
+  The scan sees OS packages only and fails on any vulnerability with a fix; how Grype is held to
+  OS packages (cataloger selection or excluding the binary's path) is settled at build time.
+- **Rejected:**
+  - `anchore/scan-action` instead of mise and just: one more third-party action in the trust
+    chain, and no identical command for the local run.
+  - A scheduled check of the pinned digests against the registry: it repeats what Dependabot
+    does and would turn red after every upstream rebuild. The patch tag, the cleanup and the
+    weekly scan of the published image cover the risk.
+  - zizmor (a workflow linter) instead of the GitHub policy: it checks when the linter runs; the
+    policy refuses unpinned actions at run time, transitive ones included. zizmor stays a
+    possible later addition.
+- **Detection:** `tool:grype` is unknown to the template — built by hand in `mise.toml` and the
+  `justfile`, and offered to the template (`propose-to-template`) once it runs. `codeql.yml` is a
+  managed template file: rendered from the current template (`template-sync.sh render` into the
+  scratchpad), its `skip` row removed. No new Go dependency, no endpoint, no configuration.
+
+### F-032a — Repository settings and the digest cause
+
+- Secret scanning, push protection and Dependabot security updates on, through the API (operator
+  go per setting), read back.
+- `@dependabot show golang ignore conditions` and the same for `distroless/static-debian13` as a
+  comment on an open Dependabot PR (operator go); the answer goes into History; `unignore` for
+  each condition found (operator go). No condition found → EC-3.
+- `Dockerfile`: the builder on `golang:1.27.5-bookworm`, digest unchanged; `CODING-STANDARDS.md`
+  §11 and `SPEC.md` §3.3 say so.
+- `CONTRIBUTING.md`: a short section "Dependency updates" — how updates land (on `main`, after a
+  local check), how a superseded Dependabot PR is handled (left for Dependabot to close; if it
+  is still open after its next run: closed and its condition cleared with `unignore`), that the
+  three Go pins move together.
+- `.claude/convention-overrides.md`: the `renovate.json` row records "Dependabot stays".
+- Proof: AC-1; AC-3 — a local image build with the patch tag and the guard's red sample (Docker
+  Desktop needed; watch the free disk space, `docker builder prune` afterwards); `just check`
+  green.
+
+### F-032b — Actions pinned and enforced, CodeQL
+
+- All 13 tag references in `ci.yml`, `release.yml` and `vulncheck.yml` pinned by SHA with the
+  release as a comment; `dependabot.yml` groups the github-actions updates into one weekly PR.
+- `codeql.yml` from the template for Go; if CodeQL does not take `build-mode: none` for Go, the
+  supported mode, an `adapt` row and a template proposal (EC-5).
+- `CODING-STANDARDS.md` §7: actions are pinned to a full commit SHA, and the repository refuses
+  anything else.
+- The policy on (operator go) → red sample: a manual `vulncheck` run at the unpinned `main` is
+  refused → push (operator go) → CI, `vulncheck` and CodeQL green.
+- First CodeQL run triaged with the operator: real alerts → `/add-feature`, false positives
+  dismissed with a reason (operator go); mostly noise → the workflow goes again (AC-6).
+- Proof: AC-2, AC-6; `just check` green.
+
+### F-032c — Image scan in CI and on the published image
+
+- `mise.toml`/`mise.lock`: Grype, checksums for all seven platforms (none may be dropped).
+- `justfile`: `scan-image` — image and platform as arguments; OS packages only, fails on any
+  vulnerability with a fix.
+- `ci.yml` `image-build`: mise (just and Grype only) and `just scan-image` against the image the
+  job loaded.
+- `vulncheck.yml`: a second job that finds the latest release and scans its GHCR image for
+  linux/amd64 and linux/arm64.
+- Docs: `SECURITY.md`, `THREAT-MODEL.md` and `CLAUDE.md` name what watches the supply chain now;
+  `CONTRIBUTING.md` names the scan; `CHANGELOG.md` `[Unreleased]` one Security entry; the
+  convention-overrides rows for `ci.yml`, `mise.toml` and the `justfile` say why they deviate.
+- Proof: AC-4 — `just scan-image` against the published 0.5.1 image (package list, green) and the
+  red sample against an outdated Debian image, locally and without Docker (Grype reads from the
+  registry; its database needs a few hundred MB — measure the free space first); AC-5 — a manual
+  `vulncheck` run after the push (operator go). Then offer `propose-to-template` for Grype.
