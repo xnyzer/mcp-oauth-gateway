@@ -24,9 +24,9 @@ Goals, non-goals and constraints are the FR/GR/SR requirement register in `SPEC.
 not repeated here.
 
 ## Status & where to start
-**State (2026-11-22): released and live.** **v0.5.0 is public** — multi-arch image on GHCR
-(`ghcr.io/xnyzer/mcp-oauth-gateway`, tags `0.5.0`/`0.5`); the deployment runs `0.5.0` since
-2026-10-13. The gateway is a hard fork of `sigbit/mcp-auth-proxy` (Go + Ory Fosite),
+**State (2026-12-09): released and live.** **v0.5.1 is public** — multi-arch image on GHCR
+(`ghcr.io/xnyzer/mcp-oauth-gateway`, tags `0.5.1`/`0.5`); the deployment runs `0.5.1` since
+2026-12-09. The gateway is a hard fork of `sigbit/mcp-auth-proxy` (Go + Ory Fosite),
 feature-complete against `SPEC.md`, security-audited (F-006b) and live-verified against Claude
 web + iOS (F-006c), end to end again on 2026-08-21: Claude connects via **CIMD**, no longer via
 the deprecated DCR fallback. It is verified against the **final MCP spec 2026-07-28** (F-017;

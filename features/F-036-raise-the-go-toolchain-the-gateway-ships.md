@@ -2,10 +2,10 @@
 id: F-036
 title: Raise the Go toolchain the gateway ships with
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-22
-done:
+done: 2026-12-09
 depends-on:
 superseded-by:
 ---
@@ -50,10 +50,13 @@ F-034 stays out of the patch release (see Decisions).
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the tree after F-036, when govulncheck runs under the toolchain that `go.mod`
+- [x] AC-1 — Given the tree after F-036, when govulncheck runs under the toolchain that `go.mod`
   names — locally and in the `vulncheck` workflow on `main` — then it reports no vulnerability at
   all: none reachable, none in imported packages, none in required modules. Under v0.5.0's tree
   (go1.27.2, the old modules) the same scan reports GO-2026-6859 and GO-2026-6809 as reachable.
+  — proof: govulncheck under go1.27.5 locally (F-036b) and in the `vulncheck` workflow on `main`
+  at the release commit ("No vulnerabilities found.", go1.27.5 linux/amd64); the counter-scan of
+  v0.5.0's tree (go1.27.2) reported GO-2026-6859 and GO-2026-6809 as reachable (2026-12-09)
 - [x] AC-2 — Given the three Go pins — the `toolchain` line of `go.mod`, the `go` pin in
   `mise.toml` with its `mise.lock` entries, and the digest of the `golang:1.27` builder — when
   F-036 is built, then all three name go1.27.5, and the binary in the built image reports go1.27.5
@@ -74,14 +77,21 @@ F-034 stays out of the patch release (see Decisions).
   unchanged — the gateway behaves as before. — proof: `just check` green under go1.27.5 with the
   tests unchanged; local image builds with the module set of PR #39 (F-036a) and the distroless
   digest `sha256:8ce6dd87…`
-- [ ] AC-5 — Given the tag `v0.5.1`, when the release workflow finishes, then GHCR carries `0.5.1`
+- [x] AC-5 — Given the tag `v0.5.1`, when the release workflow finishes, then GHCR carries `0.5.1`
   and `0.5` for linux/amd64 and linux/arm64, the GitHub release shows the CHANGELOG section
   `[0.5.1]` with the F-037 and F-036 entries, and the binary in the published image reports
-  go1.27.5.
-- [ ] AC-6 — Given the deployment switched to 0.5.1, when the live probe of `docs/VERIFICATION.md`
+  go1.27.5. — proof: the release run for `v0.5.1` is green; `0.5.1` and `0.5` point at the same
+  index (`sha256:610a4977…`) with linux/amd64 and linux/arm64; the release `v0.5.1` is published
+  and latest, its text the CHANGELOG section; both published binaries, read from the registry
+  layers, report go1.27.5, module `v0.5.1` and the release commit as `vcs.revision`
+- [x] AC-6 — Given the deployment switched to 0.5.1, when the live probe of `docs/VERIFICATION.md`
   §4 sends `client_assertion_type` to `/.idp/token`, then it answers `401` — 0.5.0 answers `400`;
   the other scripted §4 checks pass, and Claude stays connected without a new authorization,
-  because the signing key carries over.
+  because the signing key carries over. — proof: the probe answered `400` under 0.5.0 before the
+  switch and `401` after it; healthz, discovery (PRM resource = issuer, `S256` only, `iss`
+  parameter on) and `POST /mcp` without a token (`401` with `WWW-Authenticate`) pass; the
+  operator confirmed a Claude tool call without a new authorization and a passkey login after
+  the switch. The rate-limit probe of §4 was not run live (see F-036c)
 
 ### Edge cases
 
@@ -276,5 +286,32 @@ even if the guard were gone.
 - Two files beyond the plan: the comment of the `go` pin in `mise.toml` and its reason in
   `.claude/convention-overrides.md` said "both are bumped together"; both now name the three
   pins and the guard.
+
+**Findings:** none.
+
+### F-036c — done 2026-12-09
+
+**Implemented:** Release 0.5.1. The release commit turns `[Unreleased]` into
+`[0.5.1] — 2026-12-09` with an introduction — a security release, nothing to do for most
+deployments, one config change — and puts the Go 1.27.5 entry first. `main` was pushed with CI
+and `vulncheck` green, the annotated tag `v0.5.1` pushed, and the release workflow published the
+image and the GitHub release. The deployment followed the proven routine: 0.5.1 rehearsed on a
+copy of the live data (the passkey login start answered `200`, so 0.5.1 loads the stored
+passkeys), the password login switched on by the operator as a fallback, compose file and data
+backed up, the tag moved, healthy; then the probes of `docs/VERIFICATION.md` §4 and the
+operator's passkey and Claude test, after which the password login went off again. Dependabot
+closed #39; #29 was closed by hand with a pointer to the commit that superseded it.
+
+**Decisions:** The operator chose the documented routine for updates touching the login path —
+the password login on as a fallback — over the data-copy rehearsal alone, because
+`go-webauthn/x` moved with the module set. The rate-limit probe of §4 was not run live: it
+sends more than 60 requests to the production gateway; `TestE2ERevocationAndIntrospectionRateLimits`
+covers the behaviour.
+
+**Deviation from plan:**
+- The release commit was made before step-done, on the user's explicit approval, because the
+  tag must point at the CHANGELOG section the release workflow reads.
+- The Go version of the published binaries was read from the image layers in the registry, not
+  from a pulled image: Docker Desktop hung on its second start.
 
 **Findings:** none.
