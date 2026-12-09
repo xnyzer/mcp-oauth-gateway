@@ -32,10 +32,11 @@ A deviation needs a reason — "we never got around to it" is drift, not a devia
 
 | Path | Kind | Reason | Since |
 |------|------|--------|-------|
-| `renovate.json` | skip | Dependabot keeps dependencies current (`.github/dependabot.yml`); a switch to Renovate is decided in F-032 | 2026-11-22 |
+| `renovate.json` | skip | Dependabot keeps dependencies current (`.github/dependabot.yml`) and stays (F-032): it is part of GitHub, so no third-party app gets write access to an auth boundary; the `go` pin in `mise.toml` moves by hand with `go.mod` and the builder (`CODING-STANDARDS.md` §11) | 2026-11-22 |
+| `CONTRIBUTING.md` |  | a "Dependency updates" section: how updates land, why a closed Dependabot PR silences a tag that never changes, and that the runtime base moves before a release (F-032; SR-11 asks for a documented update path) | 2026-12-09 |
 | `.github/workflows/codeql.yml` | skip | F-032 weighs CodeQL (signal versus noise) before adopting it | 2026-11-22 |
 | `.github/workflows/ci.yml` |  | project jobs after the template job: workflow-lint (actionlint, F-013) and image-build (image runs and turns healthy, F-018) | 2026-11-22 |
-| `mise.toml` |  | `go` pinned to the exact release of the go.mod toolchain line, so CI tests the Go that ships; it moves with go.mod and the Dockerfile builder digest, and the image build refuses a builder that does not match (F-036) | 2026-11-22 |
+| `mise.toml` |  | `go` pinned to the exact release of the go.mod toolchain line, so CI tests the Go that ships; it moves with go.mod and the Dockerfile builder's tag and digest, and the image build refuses a builder that does not match (F-036) | 2026-11-22 |
 | `.golangci.yml` |  | gosec and misspell on top of the standard set — a public auth boundary; errcheck/gosec exclusions for tests | 2026-11-22 |
 | `.gitignore` |  | project block: key material (`*.pem`, `*.key`, `*.jwks`), runtime data (`data/`: signing keys, token store), Go build and test output | 2026-11-22 |
 | `license-policy.txt` |  | `except` for the Thrift sources vendored by the frozen Jaeger exporter (FSF all-permissive, F-033) | 2026-11-22 |

@@ -1,5 +1,8 @@
 # Builder — digest-pinned (audit M9; CODING-STANDARDS §7: no floating tags).
-FROM --platform=$BUILDPLATFORM golang:1.27-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS builder
+# The tag names the Go release, so Dependabot proposes every Go release as a
+# version change; a closed PR would silence later digests of a tag that
+# stays the same (F-032). Tag and digest move together.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS builder
 
 WORKDIR /app
 COPY go.mod go.sum ./
@@ -12,7 +15,7 @@ RUN have="$(cd / && GOTOOLCHAIN=local go env GOVERSION)" \
     && want="$(awk '$1 == "toolchain" { print $2 }' go.mod)" \
     && if [ "$have" != "$want" ]; then \
          echo "builder image carries $have, go.mod's toolchain line names ${want:-none}:" \
-              "move the builder digest, go.mod and mise.toml together" >&2; \
+              "move the builder's tag and digest, go.mod and mise.toml together" >&2; \
          exit 1; \
        fi
 RUN go mod download

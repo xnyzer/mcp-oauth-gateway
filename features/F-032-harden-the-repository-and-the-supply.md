@@ -2,7 +2,7 @@
 id: F-032
 title: Harden the repository and the supply chain
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-10-12
 done:
@@ -48,21 +48,28 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the repository's security settings, when they are read through the GitHub API,
+- [x] AC-1 — Given the repository's security settings, when they are read through the GitHub API,
   then secret scanning, push protection and Dependabot security updates report `enabled`, and
   Dependabot alerts and private vulnerability reporting are still on. Before F-032 the first three
-  report `disabled` (read 2026-12-09).
+  report `disabled` (read 2026-12-09). — proof: read back through the API on 2026-12-09 after
+  each change: `secret_scanning`, `secret_scanning_push_protection` and
+  `dependabot_security_updates` enabled, automated security fixes enabled, vulnerability alerts
+  on (204), private vulnerability reporting enabled
 - [ ] AC-2 — Given every workflow in `.github/workflows/`, when it references an action, then the
   reference is a full 40-character commit SHA with the release as a trailing comment, and the
   repository's Actions policy requires SHA pins. With the policy on, a workflow that still
   references an action by tag is refused by GitHub before it runs; the pinned workflows run green.
-- [ ] AC-3 — Given the builder pinned on the patch tag `golang:1.27.5-bookworm` (digest kept),
+- [x] AC-3 — Given the builder pinned on the patch tag `golang:1.27.5-bookworm` (digest kept),
   when the image is built, then the F-036 guard passes, and it still fails when the `toolchain`
-  line of `go.mod` names another release. Dependabot's own answer to its `show … ignore
-  conditions` command lists no condition that silences the pinned builder tag or
-  `distroless/static-debian13`; before the fix it lists the conditions that closing #17 (and #29)
-  left behind — the proof of the cause. `CONTRIBUTING.md` describes how a superseded Dependabot PR
-  is closed without silencing the next one.
+  line of `go.mod` names another release. Dependabot's update log for the docker ecosystem shows
+  why digest PRs stopped: no ignore conditions, but every Dependabot PR that was not merged —
+  closed by hand or by Dependabot itself — listed as an existing pull request, keyed by
+  dependency and tag. `CONTRIBUTING.md` describes this and how updates land. — proof: local
+  build with the patch tag green, the binary runs (`--version`); red sample in a scratch copy with
+  `toolchain go1.27.4`: the guard fails and names go1.27.5 and go1.27.4; Dependabot logs of the
+  docker ecosystem, 2026-12-09 at 14:31, 15:01 and 15:07 UTC: `ignore-conditions` empty,
+  `existing-pull-requests` #1, #7, #17 and #29 — #29 still listed after Dependabot had closed it
+  itself at 15:05; `just check` green
 - [ ] AC-4 — Given an image built from the `Dockerfile`, when `just scan-image` scans it — locally
   and in CI's `image-build` job — then Grype lists the image's OS packages (at least
   `ca-certificates`, `tzdata`, `base-files`, `netbase`), the run fails on any OS-package
@@ -76,6 +83,11 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
   alert of the first run is either filed as an F-number (real) or dismissed with a reason (false
   positive). If most alerts of the first run are false positives, the workflow goes again and the
   `skip` row records why.
+- [ ] AC-7 — Given the runtime base pinned in the `Dockerfile` (`distroless/static-debian13:nonroot`),
+  when a release is cut — a just recipe before tagging, and the release workflow before it builds
+  — then a pinned digest that is not the registry's current `nonroot` digest stops the release
+  with a message that names both digests; a current digest lets it pass. Dependabot does not
+  track this digest (AC-3).
 
 ### Edge cases
 
@@ -97,6 +109,8 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
 - EC-5 — CodeQL does not support the template's `build-mode: none` for Go → use the mode CodeQL
   supports for Go, register the deviation as an `adapt` row, and offer the fix to the template
   (`propose-to-template`).
+- EC-6 — The registry cannot be reached when the release check runs → the release stops
+  (fail-closed); run it again once the registry answers.
 
 ### Non-goals
 
@@ -117,12 +131,14 @@ image name. Dependabot's `show … ignore conditions` turns the match into proof
   `vulncheck` and CodeQL run green. `release.yml` only runs on a tag — its actions are all Node
   actions, so the policy has nothing transitive to refuse; the next release proves it.
 - AC-3 → a local image build with the patch tag; red sample: `toolchain` line set to another
-  release, the build fails at the guard; Dependabot's `show` answer before and after the cleanup
-  (PR comments, operator go).
+  release, the build fails at the guard; Dependabot's update log of the docker ecosystem (read by
+  the operator, Insights → Dependency graph → Dependabot).
 - AC-4 → `just scan-image` against the published 0.5.1 image (package list, green); red sample: the
   same recipe against an outdated Debian image fails; CI's `image-build` job on the push.
 - AC-5 → a manual run of `vulncheck` after the push; both platforms in the log.
 - AC-6 → the first CodeQL run on `main`; the triage list goes into History.
+- AC-7 → the recipe against the pinned digest when it is current (passes) and in a scratch copy
+  with an older digest (fails, both digests named); the release workflow runs the same recipe.
 
 ### Embedding
 
@@ -197,9 +213,9 @@ what GitHub and the image actually do, not on the files alone.
 - **Rejected:**
   - `anchore/scan-action` instead of mise and just: one more third-party action in the trust
     chain, and no identical command for the local run.
-  - A scheduled check of the pinned digests against the registry: it repeats what Dependabot
-    does and would turn red after every upstream rebuild. The patch tag, the cleanup and the
-    weekly scan of the published image cover the risk.
+  - A scheduled check of the pinned digests against the registry: it would turn red after every
+    upstream rebuild, while the runtime digest only matters when a release is built — it is
+    checked there instead (AC-7). The patch tag covers the builder.
   - zizmor (a workflow linter) instead of the GitHub policy: it checks when the linter runs; the
     policy refuses unpinned actions at run time, transitive ones included. zizmor stays a
     possible later addition.
@@ -249,10 +265,67 @@ what GitHub and the image actually do, not on the files alone.
   job loaded.
 - `vulncheck.yml`: a second job that finds the latest release and scans its GHCR image for
   linux/amd64 and linux/arm64.
+- A just recipe that compares the pinned runtime digest with the registry's current `nonroot`
+  digest; `release.yml` runs it before the build, and `CONTRIBUTING.md` says to run it before
+  tagging (AC-7).
 - Docs: `SECURITY.md`, `THREAT-MODEL.md` and `CLAUDE.md` name what watches the supply chain now;
   `CONTRIBUTING.md` names the scan; `CHANGELOG.md` `[Unreleased]` one Security entry; the
   convention-overrides rows for `ci.yml`, `mise.toml` and the `justfile` say why they deviate.
 - Proof: AC-4 — `just scan-image` against the published 0.5.1 image (package list, green) and the
   red sample against an outdated Debian image, locally and without Docker (Grype reads from the
   registry; its database needs a few hundred MB — measure the free space first); AC-5 — a manual
-  `vulncheck` run after the push (operator go). Then offer `propose-to-template` for Grype.
+  `vulncheck` run after the push (operator go); AC-7 — the recipe green against the current
+  digest and red in a scratch copy with an older one. Then offer `propose-to-template` for Grype.
+
+## History
+
+### F-032a — done 2026-12-09
+
+**Implemented:** The repository settings went on through the GitHub API and were read back after
+each change: secret scanning, push protection and Dependabot security updates (all three were
+off). The builder in the `Dockerfile` names `golang:1.27.5-bookworm` with the digest it already
+had — that tag points at exactly this digest, so the build does not change; the guard's message
+now asks to move the builder's tag and digest. `CODING-STANDARDS.md` §11, `SPEC.md` §3.3 (now
+without a version number) and the comment on the `go` pin in `mise.toml` say the same; the
+comment in `.github/dependabot.yml` says that Dependabot proposes the builder's Go releases and
+why it cannot track the runtime base. `CONTRIBUTING.md` has a section "Dependency updates":
+updates land on `main` after a local check, a builder PR can never be merged on its own,
+Dependabot remembers every PR that was not merged, and the runtime base moves before a release.
+In `.claude/convention-overrides.md` the `renovate.json` row records that Dependabot stays, and a
+new row covers the `CONTRIBUTING.md` section.
+
+**Decisions:**
+- The cause of the missing digest PRs, from three Dependabot logs of the docker ecosystem
+  (2026-12-09): no ignore conditions at all — the suspicion of an ignore condition was wrong —
+  but `existing-pull-requests` lists every Dependabot PR that was not merged, each keyed by
+  dependency and tag. A version listed there counts as already proposed, and for a tag-and-digest
+  pin every later digest of the same tag is that version. #29 stayed in the list after Dependabot
+  closed it itself. AC-3 rewritten accordingly (operator, twice: first from ignore conditions to
+  the PR list, then without the cleanup, which turned out impossible).
+- The runtime digest is checked when a release is built (operator, as recommended): Dependabot
+  will not propose `distroless/static-debian13:nonroot` again — #29 blocks the tag for good, and a
+  PR cannot be deleted — and between releases a newer digest changes nothing that ships. New
+  AC-7, built in F-032c. Not chosen: a weekly freshness check (a red run every few weeks without
+  changing what ships), documentation alone.
+- Merge settings (operator): only squash merges, and branches are deleted after a merge. The
+  repository allowed all three merge methods and kept branches, contrary to `CONTRIBUTING.md` and
+  to the repository settings the kit sets up.
+
+**Deviation from plan:**
+- `show` and `unignore` fell away. The `show` commands went on the closed PR #29, which belongs to
+  the docker ecosystem; Dependabot answers commands only on open PRs — no reply and no reaction
+  within 15 minutes. The operator read the update log instead (EC-3), and it showed there is no
+  ignore condition to clear.
+- To test whether a PR that Dependabot closes itself frees the tag, #29 was reopened and
+  `@dependabot rebase` posted: Dependabot closed it within a minute ("up-to-date now, so this is
+  no longer needed") and deleted its branch, and the next log still listed it.
+- The guard's red sample ran in a scratch copy, not in the project tree.
+
+**Findings:**
+- The graph note that Dependabot's docker PRs stay open until closed by hand is too strong: on a
+  rebase Dependabot closes a PR whose update is already on `main` — it does not free the tag.
+- Dependabot applies a cooldown to Docker Hub tags although none is configured ("Skipping tag …
+  due to cooldown period"); for gcr.io it has no publication dates, so none applies to distroless.
+- Idea, not built: a check in `just check` that the builder tag, the `toolchain` line and the
+  `go` pin in `mise.toml` name the same release — the three-pin rule without Docker
+  (→ `/coding-kit:add-feature`).

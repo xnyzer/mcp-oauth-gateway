@@ -7,7 +7,7 @@
 just = "1"
 lefthook = "2"
 gitleaks = "8"
-go = "1.27.5" # exact: the release of the go.mod toolchain line, so CI tests what ships; move it with go.mod and the Dockerfile builder digest
+go = "1.27.5" # exact: the release of the go.mod toolchain line, so CI tests what ships; move it with go.mod and the Dockerfile builder's tag and digest
 golangci-lint = "2"
 "go:github.com/google/go-licenses/v2" = "2"
 

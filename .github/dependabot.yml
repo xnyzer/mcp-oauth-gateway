@@ -17,7 +17,10 @@ updates:
       go-modules:
         patterns:
           - "*"
-  - package-ecosystem: docker # bumps the digest-pinned base images
+  # Proposes each Go release for the builder, whose tag names it. The runtime
+  # base's tag never changes, and a closed PR (#29) blocks it for good, so its
+  # digest moves before a release instead (CONTRIBUTING.md, F-032).
+  - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly

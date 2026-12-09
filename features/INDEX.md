@@ -56,7 +56,7 @@ _As of 2026-12-09._
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
-| [F-032](F-032-harden-the-repository-and-the-supply.md) | Harden the repository and the supply chain | PLANNED |  |
+| [F-032](F-032-harden-the-repository-and-the-supply.md) | Harden the repository and the supply chain | IN-PROGRESS |  |
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
