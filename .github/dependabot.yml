@@ -24,7 +24,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Actions are pinned by commit SHA (CODING-STANDARDS §7), so Dependabot
+  # proposes every release, not only new majors — grouped into one weekly PR.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

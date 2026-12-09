@@ -329,3 +329,30 @@ new row covers the `CONTRIBUTING.md` section.
 - Idea, not built: a check in `just check` that the builder tag, the `toolchain` line and the
   `go` pin in `mise.toml` name the same release — the three-pin rule without Docker
   (→ `/coding-kit:add-feature`).
+
+### F-032b — done 2026-12-09
+
+**Implemented:** The 13 tag references in `ci.yml`, `release.yml` and `vulncheck.yml` point at
+the commit their tag resolved to on 2026-12-09, with that release as a comment — no version
+moved (checkout v7.0.1, setup-go v7.1.0, setup-buildx v4.4.1, build-push v7.4.0, setup-qemu
+v4.4.0, login v4.8.0, metadata v6.2.0, action-gh-release v3.0.5, govulncheck-action v1.1.0).
+`dependabot.yml` groups the github-actions updates into one weekly PR. `codeql.yml` comes from
+the current template, with `build-mode: autobuild` for Go; its `skip` row in the convention
+overrides became an `adapt` row. `CODING-STANDARDS.md` §7 states the pinning rule. The
+repository's Actions policy requires full-length SHA pins (`sha_pinning_required`, set through
+the API with the operator's go and read back).
+
+**Decisions:** EC-5 applied — the CodeQL Action's source says Go does not support build mode
+`none` yet, so `codeql.yml` uses `autobuild`, the mode CodeQL supports for Go.
+
+**Deviation from plan:**
+- The red sample ran at the tag `v0.5.1` instead of the unpinned `main`: its `vulncheck.yml`
+  still references `govulncheck-action@v1`, and GitHub refused the manual run while setting up
+  the job ("…is not allowed … because all actions must be pinned to a full-length commit SHA").
+  No push was needed for it.
+- AC-2 (pinned workflows green) and AC-6 (first CodeQL run, triaged) need the push; both stay
+  open here and are booked once the runs are in.
+
+**Findings:**
+- The template's `codeql.yml` sets `build-mode: none`, which CodeQL does not support for Go →
+  offer the fix to the template (`propose-to-template`).

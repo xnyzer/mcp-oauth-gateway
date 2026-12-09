@@ -86,6 +86,7 @@ Short, descriptive, visually set apart. No rambling block comments.
 - **Tokens:** audience-bound, short-lived access tokens; PKCE (S256) enforced.
 - **No secrets in logs** (mask keys, tokens, bearers). Structured auth logging without leaking credentials.
 - **Pinned versions** instead of `latest` for images, tags, and dependencies. **All dependencies permissive-licensed (no GPL/AGPL).**
+- **GitHub Actions are pinned to a full commit SHA**, with the release as a trailing comment (`uses: owner/action@<sha> # v1.2.3`) so Dependabot keeps both current. A tag can be moved to other code; a commit cannot. The repository refuses to run any action referenced otherwise (F-032).
 
 ---
 
