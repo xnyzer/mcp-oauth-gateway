@@ -45,9 +45,11 @@ with its reasons.
 _As of 2026-12-09._
 
 1. [F-032](F-032-harden-the-repository-and-the-supply.md) — the free GitHub security features are off and CI does not scan the shipped image.
-2. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-3. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
-4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+2. [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) — nothing checks that `go.mod`, `mise.toml` and the builder tag name the same Go release; a newer `mise.toml` pin would test another Go than ships.
+3. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags can be force-pushed, moved or deleted, and releases are not immutable.
+4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+5. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
+6. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -60,6 +62,8 @@ _As of 2026-12-09._
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
+| [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Check that the three Go pins name the same release | BACKLOG |  |
+| [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
 
 ### Closed
 
@@ -100,7 +104,7 @@ _As of 2026-12-09._
 | [F-008](F-008-create-the-hard-fork-of-sigbit-mcp-auth.md) | Create the hard fork of sigbit/mcp-auth-proxy | DONE | 2026-06-25 |
 <!-- /features-index -->
 
-next-feature: F-038
+next-feature: F-040
 
 ## Reading note
 
