@@ -54,16 +54,26 @@ F-034 stays out of the patch release (see Decisions).
   names — locally and in the `vulncheck` workflow on `main` — then it reports no vulnerability at
   all: none reachable, none in imported packages, none in required modules. Under v0.5.0's tree
   (go1.27.2, the old modules) the same scan reports GO-2026-6859 and GO-2026-6809 as reachable.
-- [ ] AC-2 — Given the three Go pins — the `toolchain` line of `go.mod`, the `go` pin in
+- [x] AC-2 — Given the three Go pins — the `toolchain` line of `go.mod`, the `go` pin in
   `mise.toml` with its `mise.lock` entries, and the digest of the `golang:1.27` builder — when
   F-036 is built, then all three name go1.27.5, and the binary in the built image reports go1.27.5
-  as the release it was built with.
-- [ ] AC-3 — Given a builder image whose own Go release differs from the `toolchain` line of
+  as the release it was built with. — proof: the three pins name go1.27.5 (`mise.lock` checksums
+  for all seven platforms match go.dev's; builder digest `sha256:d4287285…` is
+  `golang:1.27.5-bookworm`, whose environment says `GOLANG_VERSION=1.27.5`); `go version` on the
+  binary of local builds for linux/arm64 and linux/amd64 reports go1.27.5, no toolchain download
+  during the build
+- [x] AC-3 — Given a builder image whose own Go release differs from the `toolchain` line of
   `go.mod` — older or newer — when the image is built, locally or in CI's `image-build` job, then
   the build fails with a message that names both releases; with matching releases it builds.
-- [ ] AC-4 — Given the module set of PR #36 and the current distroless runtime digest (PR #29),
+  — proof: local builds with the `toolchain` line at go1.27.4 (image newer) and go1.27.6 (image
+  older) fail at the guard, naming both releases; without a `toolchain` line the build fails
+  naming "none"; matching releases build; counter-sample: without the guard, go1.27.4 built
+  silently with go1.27.5. CI's `image-build` job runs the same Dockerfile from the push on
+- [x] AC-4 — Given the module set of PR #36 and the current distroless runtime digest (PR #29),
   when `just check` and the image build run, then both are green and the existing tests pass
-  unchanged — the gateway behaves as before.
+  unchanged — the gateway behaves as before. — proof: `just check` green under go1.27.5 with the
+  tests unchanged; local image builds with the module set of PR #39 (F-036a) and the distroless
+  digest `sha256:8ce6dd87…`
 - [ ] AC-5 — Given the tag `v0.5.1`, when the release workflow finishes, then GHCR carries `0.5.1`
   and `0.5` for linux/amd64 and linux/arm64, the GitHub release shows the CHANGELOG section
   `[0.5.1]` with the F-037 and F-036 entries, and the binary in the published image reports
@@ -235,5 +245,36 @@ newer mcp-go, x/net and x/crypto, plus golang-jwt and the two new indirect modul
 plan's "PR #36 adds no module" (true for #36) no longer holds. Where specification and plan name
 #36, #39 is meant; F-036c's closing of #36 applies to #39. The `mise-action` PR named in the
 non-goals, #37, was likewise replaced by #38 — still not part of this feature.
+
+**Findings:** none.
+
+### F-036b — done 2026-12-09
+
+**Implemented:** The three Go pins name go1.27.5: the `toolchain` line of `go.mod`; the `go` pin
+in `mise.toml` with its `mise.lock` entry — only the Go entry moves, and the checksums of all
+seven platforms match go.dev's; and the builder digest `golang:1.27-bookworm@sha256:d4287285…`,
+the same image as `golang:1.27.5-bookworm`. A guard in the builder stage of the `Dockerfile`,
+before `go mod download`, asks the image for its own Go release — with `GOTOOLCHAIN=local`, from
+outside the module, so nothing is downloaded — and fails the build, naming both, when it differs
+from the `toolchain` line or that line is missing. The runtime base moves to the current
+`distroless/static-debian13:nonroot` digest `sha256:8ce6dd87…`. `CODING-STANDARDS.md` §11 says
+the build enforces the match; `CHANGELOG.md` has the entry "Built with Go 1.27.5".
+Proven: govulncheck under go1.27.5 (database of 2026-12-04) finds no vulnerability at all;
+`just check` green; image builds and guard as recorded at AC-2 to AC-4. AC-1 stays open until
+the `vulncheck` workflow runs on `main` (F-036c).
+
+**Decisions:** `ENV GOTOOLCHAIN=auto` is removed from the builder (independent review): with the
+guard in front it could no longer download anything, and the image itself sets
+`GOTOOLCHAIN=local` — the line was dead code, and without it the build cannot fetch a toolchain
+even if the guard were gone.
+
+**Deviation from plan:**
+- The guard's samples ran in copies of the working tree in the scratchpad instead of backing up
+  and restoring `go.mod` in the project, so the project file was never altered.
+- The distroless digest is newer than PR #29's from October; the plan allowed "PR #29 or newer".
+  #29 is therefore obsolete and gets closed in F-036c.
+- Two files beyond the plan: the comment of the `go` pin in `mise.toml` and its reason in
+  `.claude/convention-overrides.md` said "both are bumped together"; both now name the three
+  pins and the guard.
 
 **Findings:** none.

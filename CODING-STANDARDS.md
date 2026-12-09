@@ -128,7 +128,7 @@ Short, descriptive, visually set apart. No rambling block comments.
 
 The stack is **Go + Ory Fosite** (fork of `sigbit/mcp-auth-proxy`).
 
-- **Go version:** pinned to **1.27** (`go.mod`: the `go` line names the language version, the `toolchain` line the exact release every CI job and the vulnerability scan use); the image is built on a digest-pinned `golang:1.27` builder that carries the same release. No `latest`.
+- **Go version:** pinned to **1.27** (`go.mod`: the `go` line names the language version, the `toolchain` line the exact release every CI job and the vulnerability scan use); the image is built on a digest-pinned `golang:1.27` builder that carries the same release, and the image build fails when it does not. The `toolchain` line, the `go` pin in `mise.toml` and the builder digest therefore move together. No `latest`.
 - **Module path:** `github.com/xnyzer/mcp-oauth-gateway`.
 - **Formatting:** `gofmt`/`goimports` are mandatory (CI fails on diff). Imports grouped stdlib → third-party → local (§4).
 - **Linting:** `go vet` clean; `golangci-lint` clean (added in CI). Warnings are errors (§1).

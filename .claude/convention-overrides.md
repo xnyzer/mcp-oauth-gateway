@@ -35,7 +35,7 @@ A deviation needs a reason — "we never got around to it" is drift, not a devia
 | `renovate.json` | skip | Dependabot keeps dependencies current (`.github/dependabot.yml`); a switch to Renovate is decided in F-032 | 2026-11-22 |
 | `.github/workflows/codeql.yml` | skip | F-032 weighs CodeQL (signal versus noise) before adopting it | 2026-11-22 |
 | `.github/workflows/ci.yml` |  | project jobs after the template job: workflow-lint (actionlint, F-013) and image-build (image runs and turns healthy, F-018) | 2026-11-22 |
-| `mise.toml` |  | `go` pinned to the exact release of the go.mod toolchain line, so CI tests the Go that ships; both are bumped together | 2026-11-22 |
+| `mise.toml` |  | `go` pinned to the exact release of the go.mod toolchain line, so CI tests the Go that ships; it moves with go.mod and the Dockerfile builder digest, and the image build refuses a builder that does not match (F-036) | 2026-11-22 |
 | `.golangci.yml` |  | gosec and misspell on top of the standard set — a public auth boundary; errcheck/gosec exclusions for tests | 2026-11-22 |
 | `.gitignore` |  | project block: key material (`*.pem`, `*.key`, `*.jwks`), runtime data (`data/`: signing keys, token store), Go build and test output | 2026-11-22 |
 | `license-policy.txt` |  | `except` for the Thrift sources vendored by the frozen Jaeger exporter (FSF all-permissive, F-033) | 2026-11-22 |

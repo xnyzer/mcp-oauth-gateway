@@ -2,7 +2,7 @@ module github.com/xnyzer/mcp-oauth-gateway
 
 go 1.27.0
 
-toolchain go1.27.2
+toolchain go1.27.5
 
 require (
 	github.com/blendle/zapdriver v1.3.1
