@@ -5,9 +5,26 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
-## [Unreleased]
+## [0.5.1] — 2026-12-09
+
+A security release. It closes two vulnerabilities in the Go standard library that the gateway
+reaches — one let anyone crash it remotely — and keeps untrusted JWTs away from go-jose v3, which
+has no fixed release and through which anyone could make the gateway spend unbounded CPU or crash
+it. **Most deployments have nothing to do when upgrading:** the signing key and the stored tokens
+carry over, so connected clients stay connected. One config change: `RATE_LIMIT_TOKEN` now also
+limits revocation and introspection — see below.
 
 ### Security
+
+- **Built with Go 1.27.5.** The toolchain moves from 1.27.2 to 1.27.5 and closes two
+  standard-library vulnerabilities the gateway reaches: an HTTP/1 server crash from a header race
+  in `MaxBytesReader` (GO-2026-6859) — the gateway's own server is affected, so anyone could
+  crash it remotely — and compromised intermediate certificates that `crypto/x509` did not
+  distrust (GO-2026-6809), reached through every outbound TLS call: CIMD fetches, OIDC and the
+  upstream. Go 1.27.4 and 1.27.5 carry further security fixes, among them `net/http`,
+  `encoding/json` and `mime/multipart`. The runtime base image (distroless `static-debian13`)
+  moves to a current digest. The image build now fails when the builder image carries another
+  Go release than the one CI tests, so the shipped binary is always built with that release.
 
 - **Assertion-based client authentication is refused before it is parsed.** At the token and
   revocation endpoints, a request carrying `client_assertion` or `client_assertion_type` now
@@ -43,16 +60,6 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
   them `golang-jwt` 5.4.0, which now rejects some malformed tokens it used to accept — the
   gateway issues none, so working clients see no change. Two indirect modules are new:
   `cenkalti/backoff/v7`, which replaces v5, and `go.opentelemetry.io/otel/sdk/trace/x`.
-
-- **Built with Go 1.27.5.** The toolchain moves from 1.27.2 to 1.27.5 and closes two
-  standard-library vulnerabilities the gateway reaches: an HTTP/1 server crash from a header race
-  in `MaxBytesReader` (GO-2026-6859) — the gateway's own server is affected, so anyone could
-  crash it remotely — and compromised intermediate certificates that `crypto/x509` did not
-  distrust (GO-2026-6809), reached through every outbound TLS call: CIMD fetches, OIDC and the
-  upstream. Go 1.27.4 and 1.27.5 carry further security fixes, among them `net/http`,
-  `encoding/json` and `mime/multipart`. The runtime base image (distroless `static-debian13`)
-  moves to a current digest. The image build now fails when the builder image carries another
-  Go release than the one CI tests, so the shipped binary is always built with that release.
 
 ## [0.5.0] — 2026-10-13
 
