@@ -15,7 +15,7 @@ RUN have="$(cd / && GOTOOLCHAIN=local go env GOVERSION)" \
     && want="$(awk '$1 == "toolchain" { print $2 }' go.mod)" \
     && if [ "$have" != "$want" ]; then \
          echo "builder image carries $have, go.mod's toolchain line names ${want:-none}:" \
-              "move the builder's tag and digest, go.mod and mise.toml together" >&2; \
+              "move the builder's tag and digest with go.mod's toolchain line" >&2; \
          exit 1; \
        fi
 RUN go mod download

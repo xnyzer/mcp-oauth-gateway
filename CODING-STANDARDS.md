@@ -129,7 +129,7 @@ Short, descriptive, visually set apart. No rambling block comments.
 
 The stack is **Go + Ory Fosite** (fork of `sigbit/mcp-auth-proxy`).
 
-- **Go version:** pinned to **1.27** (`go.mod`: the `go` line names the language version, the `toolchain` line the exact release every CI job and the vulnerability scan use); the image is built on a `golang:<release>-bookworm` builder, pinned by tag and digest, that carries the same release, and the image build fails when it does not. The tag names the release so that Dependabot proposes every Go release as a version change (F-032). The `toolchain` line, the `go` pin in `mise.toml` and the builder's tag and digest therefore move together. No `latest`.
+- **Go version:** pinned to **1.27** (`go.mod`: the `go` line names the language version, the `toolchain` line the exact release every CI job and the vulnerability scan use); the image is built on a `golang:<release>-bookworm` builder, pinned by tag and digest, that carries the same release, and the image build fails when it does not. The tag names the release so that Dependabot proposes every Go release as a version change (F-032). mise takes Go from the `toolchain` line and has no pin of its own in `mise.toml` (F-038). The `toolchain` line and the builder's tag and digest therefore move together, followed by `mise lock go`. No `latest`.
 - **Module path:** `github.com/xnyzer/mcp-oauth-gateway`.
 - **Formatting:** `gofmt`/`goimports` are mandatory (CI fails on diff). Imports grouped stdlib → third-party → local (§4).
 - **Linting:** `go vet` clean; `golangci-lint` clean (added in CI). Warnings are errors (§1).

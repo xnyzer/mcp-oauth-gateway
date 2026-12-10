@@ -2,7 +2,7 @@
 id: F-038
 title: Read the Go release from go.mod and check every pin against it
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-09
 done:
@@ -43,11 +43,16 @@ the image carries, and the pins that remain move by hand.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given `mise.toml` without a `go` pin and with `go` in
+- [x] AC-1 — Given `mise.toml` without a `go` pin and with `go` in
   `idiomatic_version_file_enable_tools`, when mise resolves Go in the project, then it selects
   the release of `go.mod`'s `toolchain` line, and `mise lock` keeps the Go entry of `mise.lock`
   with a checksum for every lockfile platform. Negative: a `toolchain` line that names a release
-  missing from `mise.lock` makes `mise install --locked` fail, as CI runs it.
+  missing from `mise.lock` makes `mise install --locked` fail, as CI runs it. — proof: `mise
+  current go` names 1.27.5 with `go.mod` as its source; `mise lock go` leaves `mise.lock`
+  unchanged (`git diff` empty), its Go entry with checksums for all seven platforms; red sample
+  in a scratch copy: `toolchain go1.27.6` without `mise lock` makes `mise install --locked
+  --dry-run` exit 1 with "go@1.27.6 is not in the lockfile"; CI's locked install confirms it on
+  the push
 - [ ] AC-2 — Given the builder's `FROM` tag, the Go entry of `mise.lock` and the Go running the
   tests all name the release of `go.mod`'s `toolchain` line, when `just check` runs, then the new
   test passes. Negative: when any of them names another release, the test fails without Docker,
@@ -169,3 +174,27 @@ Rejected: a shell script in the `check` recipe (Decisions).
 - Fulfils AC-2, AC-3 and the rest of AC-4.
 
 No new framework, dependency or tool; detection skipped.
+
+## History
+
+### F-038a — done 2026-12-10
+
+**Implemented:** `mise.toml` has no `go` pin any more; `[settings]` sets
+`idiomatic_version_file_enable_tools = ["go"]`, so mise takes Go from the `toolchain` line of
+`go.mod`. `CODING-STANDARDS.md` §11, `CONTRIBUTING.md` ("Dependency updates") and the convention
+overrides name `go.mod` and the builder as the places that move by hand, followed by
+`mise lock go`; the error message of the image build's guard no longer asks to move
+`mise.toml`.
+
+**Decisions:** none beyond the specification.
+
+**Deviation from plan:** two texts more, because both still asked to move the `go` pin in
+`mise.toml`: the error message of the image build's guard in the `Dockerfile` (only the message
+changed, not the check) and the `renovate.json` row of the convention overrides.
+
+**Findings:**
+- `mise lock` warns that `mise.lock` uses lockfile format 4, as it did before this step;
+  `mise lock --upgrade` changes one line to format 5, which older mise releases cannot read
+  → a candidate for F-041.
+- The independent review found the `mise.toml` row of the convention overrides without
+  `mise lock go`; fixed.

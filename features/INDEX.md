@@ -61,7 +61,7 @@ _As of 2026-12-10._
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
-| [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Read the Go release from go.mod and check every pin against it | PLANNED |  |
+| [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Read the Go release from go.mod and check every pin against it | IN-PROGRESS |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
 

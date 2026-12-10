@@ -7,13 +7,15 @@
 just = "1"
 lefthook = "2"
 gitleaks = "8"
-go = "1.27.5" # exact: the release of the go.mod toolchain line, so CI tests what ships; move it with go.mod and the Dockerfile builder's tag and digest
 golangci-lint = "2"
 "go:github.com/google/go-licenses/v2" = "2"
 grype = "0" # scans the OS packages of the built image: just scan-image (F-032)
 
 [settings]
 lockfile = true
+# Go has no pin here: mise takes the exact release from the toolchain line of go.mod,
+# so CI tests the Go the image ships (F-038). After moving that line: mise lock go.
+idiomatic_version_file_enable_tools = ["go"]
 lockfile_platforms = [
   "linux-x64",
   "linux-x64-musl",
