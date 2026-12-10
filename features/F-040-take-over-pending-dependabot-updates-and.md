@@ -2,7 +2,7 @@
 id: F-040
 title: Take over pending Dependabot updates and name the scanned image
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: S
 created: 2026-12-09
 done:
@@ -123,3 +123,30 @@ modules.
   sources.
 - One commit at `/step-done`; the push on the operator's word; then the runs on the full SHA
   and the PR states prove AC-1 to AC-3 and are booked, as in F-032.
+
+## History
+
+### F-040 — done 2026-12-10
+
+**Implemented:** `go.mod` and `go.sum` come unchanged from the head of #40 (`golang.org/x/sys`
+0.51.0, `golang.org/x/tools` 0.53.0), the three workflows from the head of #41
+(`jdx/mise-action` v5.5.0, `github/codeql-action` v4.39.5); `git diff` against both heads is
+empty. Each new SHA is the commit behind its release tag upstream — CodeQL's tag is annotated
+and was resolved to its commit. `scripts/scan-image.sh` names the image as passed and the
+platform in its packages line and in its three failure messages. Checked locally:
+`go mod tidy -diff` is empty, `go mod verify` passes, `just check` is green, shellcheck is
+clean, and a stand-in for Grype ran all four outcomes — a clean scan exits 0; no packages, a
+fixable match and a missing count exit 1 — each line naming image and platform. The criteria
+wait for the push: the runs on the pushed commit (AC-1, AC-3) and Dependabot's run (AC-2).
+
+**Decisions:** none beyond the specification.
+
+**Deviation from plan:** three commits instead of one — the module update, the action pins, and
+the scan line with this entry — because `CODING-STANDARDS.md` §10 asks for one concern per
+commit; each take-over can be reverted on its own.
+
+**Findings:**
+- EC-1 did not occur: #40 and #41 were still Dependabot's newest pull requests.
+- The five shell scripts in `scripts/` are checked by shellcheck nowhere: F-013 kept it out of
+  the workflow lint, and it is no project tool (here it ran once through `mise x`) → a
+  candidate for `/add-feature`.

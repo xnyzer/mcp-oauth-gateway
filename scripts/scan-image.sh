@@ -39,20 +39,20 @@ grype "$image" --platform "$platform" \
 packages=$(grep -E -o '"purl": *"pkg:(deb|apk|rpm)/[^"@]*' "$work/sbom.json" |
   sed 's|.*/||' | sort -u | tr '\n' ' ')
 if [ -z "$packages" ]; then
-  echo "scan-image: no OS packages found in $image — the scan proves nothing" >&2
+  echo "scan-image: no OS packages found in $image ($platform) — the scan proves nothing" >&2
   exit 1
 fi
-echo "OS packages scanned ($platform): $packages"
+echo "OS packages scanned in $image ($platform): $packages"
 
 fixable=$(tr -d '[:space:]' < "$work/count")
 case $fixable in
   '' | *[!0-9]*)
-    echo "scan-image: Grype wrote no match count for $image" >&2
+    echo "scan-image: Grype wrote no match count for $image ($platform)" >&2
     exit 1
     ;;
   0) ;;
   *)
-    echo "scan-image: $fixable known vulnerabilities with a fix in the OS packages of $image" >&2
+    echo "scan-image: $fixable known vulnerabilities with a fix in the OS packages of $image ($platform)" >&2
     exit 1
     ;;
 esac
