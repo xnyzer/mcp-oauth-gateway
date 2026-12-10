@@ -2,10 +2,10 @@
 id: F-038
 title: Read the Go release from go.mod and check every pin against it
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-09
-done:
+done: 2026-12-10
 depends-on:
 superseded-by:
 ---
@@ -53,19 +53,28 @@ the image carries, and the pins that remain move by hand.
   in a scratch copy: `toolchain go1.27.6` without `mise lock` makes `mise install --locked
   --dry-run` exit 1 with "go@1.27.6 is not in the lockfile"; CI's locked install confirms it on
   the push
-- [ ] AC-2 — Given the builder's `FROM` tag, the Go entry of `mise.lock` and the Go running the
+- [x] AC-2 — Given the builder's `FROM` tag, the Go entry of `mise.lock` and the Go running the
   tests all name the release of `go.mod`'s `toolchain` line, when `just check` runs, then the new
   test passes. Negative: when any of them names another release, the test fails without Docker,
   and its message names each place that differs with its release next to the one `go.mod`
-  names.
-- [ ] AC-3 — Given a `go.mod` without a `toolchain` line, a `Dockerfile` without a `golang:`
+  names. — proof: `TestGoReleasePinsMatchGoMod` passes on the repository and `just check`
+  is green; red samples in a scratch copy each exit 1 and name the differing place: builder tag
+  1.27.6, the tests run on go1.27.4 (`GOTOOLCHAIN=local`), the Go entry of `mise.lock` 1.27.4;
+  `TestGoReleaseMismatches` covers each place alone and all three at once
+- [x] AC-3 — Given a `go.mod` without a `toolchain` line, a `Dockerfile` without a `golang:`
   builder tag, or a `mise.lock` without a Go entry, when the test runs, then it fails and says
-  which pin it could not read — a pin the test cannot read never passes.
-- [ ] AC-4 — Given the documents that describe the Go pins — `CODING-STANDARDS.md` §11,
+  which pin it could not read — a pin the test cannot read never passes. — proof:
+  `TestReadGoReleasePins` — `go.mod` without `toolchain` line, `Dockerfile` without `golang:`
+  builder tag and `mise.lock` without Go entry each fail with their exact message;
+  `TestReadGoReleasePinsNamesEveryMissingFile` names all three missing files
+- [x] AC-4 — Given the documents that describe the Go pins — `CODING-STANDARDS.md` §11,
   `CONTRIBUTING.md` ("Dependency updates") and the `mise.toml` row of the convention overrides —
   when F-038 is done, then they name the pins that move by hand (`go.mod`'s `toolchain` line, the
   builder's tag and digest) and the test, and none of them still asks to move a `go` pin in
-  `mise.toml`.
+  `mise.toml`. — proof: `CODING-STANDARDS.md` §11, `CONTRIBUTING.md` ("Dependency updates") and
+  the `mise.toml` row of the convention overrides name `go.mod` and the builder as the pins moved
+  by hand, `mise lock go` and `go_release_test.go`; no living document still asks to move a `go`
+  pin in `mise.toml` (search, F-038a)
 
 ### Edge cases
 
@@ -198,3 +207,27 @@ changed, not the check) and the `renovate.json` row of the convention overrides.
   → a candidate for F-041.
 - The independent review found the `mise.toml` row of the convention overrides without
   `mise lock go`; fixed.
+
+### F-038b — done 2026-12-10
+
+**Implemented:** `go_release_test.go` in the root package reads the release from `go.mod`'s
+`toolchain` line, the `Dockerfile`'s `golang:` builder tag and the Go entry of `mise.lock`, one
+pattern each, adds the Go running the tests (`runtime.Version()`), and fails `go test` with
+every place that names another release than `go.mod` — place, release and what to move. A pin
+it cannot read fails it with the file and the form it looked for. Table tests cover agreement,
+each difference alone and all at once, each unreadable pin and missing files.
+`CODING-STANDARDS.md` §11, `CONTRIBUTING.md` and the `mise.toml` row of the convention
+overrides name the test.
+
+**Decisions:** none beyond the specification.
+
+**Deviation from plan:** the red sample for the running Go used the go1.27.4 that mise had
+installed, run with `GOTOOLCHAIN=local`, instead of downloading it through
+`GOTOOLCHAIN=go1.27.4`; the `mise.toml` row of the convention overrides names the test too,
+which AC-4 asks for and the plan had left out.
+
+**Findings:**
+- The independent review found the `mise.toml` row without the test and an unreachable branch
+  in the test's fixture helper; both fixed.
+- Taking the Go release from `go.mod` could suit the template's go module, which pins
+  `go = "1.27"` → `propose-to-template` offered.

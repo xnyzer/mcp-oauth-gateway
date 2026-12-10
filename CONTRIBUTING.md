@@ -74,9 +74,11 @@ vulnerabilities.
   request is the notice; its branch is not merged.
 - **The Go release moves in two places together:** the `toolchain` line in `go.mod` and the
   tag and digest of the builder image in the `Dockerfile`. mise takes Go from `go.mod`, so
-  `mise lock go` then refreshes `mise.lock` (`CODING-STANDARDS.md` §11). The image build fails
-  when the builder carries another Go release than `go.mod` names — so a builder pull request
-  can never be merged on its own: apply it on `main` with the `toolchain` line, then close it.
+  `mise lock go` then refreshes `mise.lock` (`CODING-STANDARDS.md` §11). `just check` fails
+  while the builder's tag, `mise.lock` or the Go running the tests names another release
+  (`go_release_test.go`), and the image build fails when the builder carries another Go release
+  than `go.mod` names — so a builder pull request can never be merged on its own: apply it on
+  `main` with the `toolchain` line, then close it.
 - **Dependabot remembers every pull request that was not merged.** Closed by hand or closed by
   Dependabot itself, it counts as already proposed for that dependency and version, and
   Dependabot does not propose that version again. For a base image the version is the tag. A
