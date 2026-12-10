@@ -42,14 +42,15 @@ with its reasons.
 
 ## Recommended order
 
-_As of 2026-12-09._
+_As of 2026-12-10._
 
 1. [F-040](F-040-take-over-pending-dependabot-updates-and.md) — two Dependabot PRs (#40, #41) wait, and the image scan does not name the image it read.
 2. [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) — nothing checks that `go.mod`, `mise.toml` and the builder tag name the same Go release; a newer `mise.toml` pin would test another Go than ships.
 3. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags can be force-pushed, moved or deleted, and releases are not immutable.
-4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-5. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
-6. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+4. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the two security items.
+5. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+6. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
+7. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -64,6 +65,7 @@ _As of 2026-12-09._
 | [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Check that the three Go pins name the same release | BACKLOG |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
 | [F-040](F-040-take-over-pending-dependabot-updates-and.md) | Take over pending Dependabot updates and name the scanned image | IN-PROGRESS |  |
+| [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
 
 ### Closed
 
@@ -105,7 +107,7 @@ _As of 2026-12-09._
 | [F-008](F-008-create-the-hard-fork-of-sigbit-mcp-auth.md) | Create the hard fork of sigbit/mcp-auth-proxy | DONE | 2026-06-25 |
 <!-- /features-index -->
 
-next-feature: F-041
+next-feature: F-042
 
 ## Reading note
 
