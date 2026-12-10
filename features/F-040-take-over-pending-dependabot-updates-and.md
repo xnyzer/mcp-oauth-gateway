@@ -2,10 +2,10 @@
 id: F-040
 title: Take over pending Dependabot updates and name the scanned image
 type: change
-status: IN-PROGRESS
+status: DONE
 size: S
 created: 2026-12-09
-done:
+done: 2026-12-10
 depends-on:
 superseded-by:
 ---
@@ -41,17 +41,26 @@ the same: the gateway's behaviour, the Go toolchain and the pinning rule.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given Dependabot PRs #40 and #41, when F-040 is built, then `main` carries exactly
+- [x] AC-1 — Given Dependabot PRs #40 and #41, when F-040 is built, then `main` carries exactly
   their changes — `go.mod` and `go.sum` from #40, the five action pins from #41 as Dependabot
   wrote them (commit SHA plus release comment), each SHA checked against its release tag
   upstream — `just check` is green locally, and CI, vulncheck and CodeQL are green on the
-  pushed commit.
-- [ ] AC-2 — Given the push, when Dependabot has run on it, then #40 and #41 are closed and
+  pushed commit. — proof: `git diff` against both PR heads is empty; `gh api` resolves v5.5.0 to
+  `7e2b3c3` and the annotated v4.39.5 to `915412f`, the pinned SHAs; `go mod tidy -diff` is
+  empty, `go mod verify` passes, `just check` is green; on `d018718` CI (`check`,
+  `workflow-lint`, `image-build`), vulncheck (`govulncheck`, both `image-scan` jobs) and CodeQL
+  succeeded (2026-12-10)
+- [x] AC-2 — Given the push, when Dependabot has run on it, then #40 and #41 are closed and
   neither branch is merged — closed by Dependabot, or by hand with a pointer to the commit
-  (EC-2).
-- [ ] AC-3 — Given any image scan, when `scan-image.sh` lists the OS packages it read, then that
+  (EC-2). — proof: Dependabot closed #41 at 17:31:32 UTC and #40 at 17:31:55 UTC on 2026-12-10,
+  about two minutes after the push, without merging, and deleted both branches
+- [x] AC-3 — Given any image scan, when `scan-image.sh` lists the OS packages it read, then that
   line names the image as passed (e.g. `registry:ghcr.io/xnyzer/mcp-oauth-gateway:0.5.1`) and
-  the platform; every failure message that names the image names the platform too.
+  the platform; every failure message that names the image names the platform too. — proof:
+  shellcheck clean; a stand-in for Grype ran all four outcomes; the logs on `d018718` read
+  "OS packages scanned in docker:mcp-oauth-gateway:ci (linux/amd64): …" in `image-build` and
+  "… in registry:ghcr.io/xnyzer/mcp-oauth-gateway:0.5.1 (linux/amd64)" and "(linux/arm64)" in
+  the two `image-scan` jobs
 
 ### Edge cases
 
@@ -150,3 +159,8 @@ commit; each take-over can be reverted on its own.
 - The five shell scripts in `scripts/` are checked by shellcheck nowhere: F-013 kept it out of
   the workflow lint, and it is no project tool (here it ran once through `mise x`) → a
   candidate for `/add-feature`.
+- Dependabot closes a grouped action PR itself once its updates are on `main` — #41 within two
+  minutes of the push, as with the go-modules group; closing by hand is not needed.
+
+**Closed 2026-12-10:** the runs after the push of `d018718` proved AC-1 and AC-3, and Dependabot's
+closing of #40 and #41 proved AC-2; every criterion of F-040 holds.
