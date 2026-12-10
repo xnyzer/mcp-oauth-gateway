@@ -63,7 +63,7 @@ _As of 2026-12-09._
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Check that the three Go pins name the same release | BACKLOG |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
-| [F-040](F-040-take-over-pending-dependabot-updates-and.md) | Take over pending Dependabot updates and name the scanned image | BACKLOG |  |
+| [F-040](F-040-take-over-pending-dependabot-updates-and.md) | Take over pending Dependabot updates and name the scanned image | PLANNED |  |
 
 ### Closed
 
