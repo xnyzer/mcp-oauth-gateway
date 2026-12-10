@@ -157,8 +157,7 @@ commit; each take-over can be reverted on its own.
 **Findings:**
 - EC-1 did not occur: #40 and #41 were still Dependabot's newest pull requests.
 - The five shell scripts in `scripts/` are checked by shellcheck nowhere: F-013 kept it out of
-  the workflow lint, and it is no project tool (here it ran once through `mise x`) → a
-  candidate for `/add-feature`.
+  the workflow lint, and it is no project tool (here it ran once through `mise x`) → F-041.
 - Dependabot closes a grouped action PR itself once its updates are on `main` — #41 within two
   minutes of the push, as with the go-modules group; closing by hand is not needed.
 
