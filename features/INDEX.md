@@ -61,7 +61,7 @@ _As of 2026-12-11._
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
-| [F-045](F-045-limit-the-proxied-paths-to-a-configured.md) | Limit the proxied paths to a configured allowlist | BACKLOG |  |
+| [F-045](F-045-limit-the-proxied-paths-to-a-configured.md) | Limit the proxied paths to a configured allowlist | PLANNED |  |
 
 ### Closed
 
