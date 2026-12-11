@@ -2,7 +2,7 @@
 id: F-042
 title: Close the x/net IDNA advisory with a patch release
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-10
 done:
@@ -56,10 +56,13 @@ deployment under Decisions.
   a required module), and the only findings left are the go-jose v3 advisories F-043 handles.
   Under the tree before (x/net v0.63.0) the same scan reports GO-2026-7051 as reachable and
   GO-2026-7052 in an imported package.
-- [ ] AC-2 — Given the module change, when `just check` runs, then it is green with the tests
+- [x] AC-2 — Given the module change, when `just check` runs, then it is green with the tests
   unchanged; `go.mod` moves `golang.org/x/net` to v0.65.0 and only what that release requires
   along (`golang.org/x/crypto` v0.61.0, `golang.org/x/text` v0.45.0); no module is added or
-  removed, and `go mod tidy` has nothing left to change.
+  removed, and `go mod tidy` has nothing left to change. — proof: `just check` green under
+  go1.27.5 with the tests unchanged; `go mod tidy -diff` empty; the `go.mod` diff shows exactly
+  the three lines; a local build lists x/net v0.65.0, x/crypto v0.61.0 and x/text v0.45.0
+  (2026-12-11)
 - [ ] AC-3 — Given the release commit, when `CHANGELOG.md` `[0.5.2]` and `SECURITY.md` are read,
   then the changelog names GO-2026-7051 with its CVE, says who is affected — built-in ACME:
   `TLS_HOST` set, or an https `EXTERNAL_URL` without `NO_AUTO_TLS` — and who is not — behind a
@@ -206,3 +209,28 @@ ships, not only on the source, as in F-036.
   the §4 probes, the version on the settings page, a Claude tool call.
 - After the deployment: the status lines of `CLAUDE.md` (0.5.2 public and deployed).
 - Fulfils AC-1 (workflow), AC-3 (the section), AC-4 and AC-5.
+
+## History
+
+### F-042a — done 2026-12-11
+
+**Implemented:** `golang.org/x/net` moves from v0.63.0 to v0.65.0; `go get` takes
+`golang.org/x/crypto` v0.61.0 and `golang.org/x/text` v0.45.0 along, no other module moves,
+and `go mod tidy` leaves nothing to change. `CHANGELOG.md` `[Unreleased]` opens its Security
+section with the entry for GO-2026-7051: what anyone could do where built-in ACME is on, who
+is affected and who is not, that upgrading is all it takes, and GO-2026-7052 as in the build
+but not called. `SECURITY.md` now says that a fix for a dependency is announced in the
+release notes, naming the upstream advisory, and that a vulnerability in the gateway's own
+code is also published as a security advisory.
+Proven so far (AC-1 and AC-3 stay open until F-042b): govulncheck v1.11.0, built and run
+under go1.27.5, reports neither GO-2026-7051 nor GO-2026-7052 at any level — its only
+findings are the go-jose v3 advisories GO-2026-6810, -6812 and -6813 (reachable) and -6811
+(imported only), which F-043 handles; `just check` green with the tests unchanged (licence
+check: 127 packages allowed); `go mod tidy -diff` empty; a local build lists go1.27.5 and
+the three module versions in its build info.
+
+**Decisions:** none beyond the plan; the booking travels with the second commit, as in F-040.
+
+**Deviation from plan:** none.
+
+**Findings:** none.

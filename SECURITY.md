@@ -70,7 +70,9 @@ Out of scope (please report upstream):
 Dependencies are monitored via Dependabot alerts and security updates, a weekly `govulncheck`
 CI run, and a weekly scan of the latest release image's OS packages (Grype); CodeQL analyses
 the code, and secret scanning with push protection guards the repository. Security fixes ship
-as patch releases announced through GitHub releases and security advisories.
+as patch releases announced through GitHub releases. A vulnerability in the gateway's own code
+is also published as a security advisory; a fix for a vulnerability in a dependency is
+announced in the release notes, which name the upstream advisory.
 
 ## Safe harbor
 
