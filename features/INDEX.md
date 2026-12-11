@@ -61,7 +61,7 @@ _As of 2026-12-11._
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
-| [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
+| [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | PLANNED |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
 | [F-044](F-044-take-over-the-pending-go-module-updates.md) | Take over the pending Go module updates from Dependabot | BACKLOG |  |
 
