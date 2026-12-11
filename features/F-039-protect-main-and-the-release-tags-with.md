@@ -2,7 +2,7 @@
 id: F-039
 title: Protect main and the release tags with rulesets and immutable releases
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-09
 done:
@@ -47,16 +47,25 @@ image by version and digest. Details in the Specification.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the repository's rulesets, when they are read through the GitHub API, then a
+- [x] AC-1 — Given the repository's rulesets, when they are read through the GitHub API, then a
   branch ruleset applies to `main` (`~DEFAULT_BRANCH`), enforcement `active`, no bypass actors,
   with exactly the rules `deletion` and `non_fast_forward` — no pull request and no status-check
   rule. A push that rewinds `main` by one commit is refused by GitHub, and the next ordinary push
   to `main` goes through. Before F-039 the repository has no ruleset (read 2026-12-11).
-- [ ] AC-2 — Given the repository's rulesets, when they are read through the API, then a tag
+  — proof: the ruleset `main` read back on 2026-12-11 — `active`, no bypass actors,
+  `~DEFAULT_BRANCH`, the rules `deletion` and `non_fast_forward`, `current_user_can_bypass:
+  never`; `rules/branches/main` lists exactly these two; a push rewinding `main` from `5500a61` to
+  `f83cba0` was refused (GH013 "Cannot force-push to this branch") and `main` stayed on
+  `5500a61`; the next ordinary push, `5500a61..b2aeffd`, went through
+- [x] AC-2 — Given the repository's rulesets, when they are read through the API, then a tag
   ruleset applies to `refs/tags/v*`, enforcement `active`, no bypass actors, with the rules
   `deletion` and `update`; creating a tag stays allowed. On a probe tag `v-ruleset-probe` (it
   matches `v*`, not the release trigger `v*.*.*`), pushing it succeeds, moving it to another
-  commit is refused, and deleting it is refused.
+  commit is refused, and deleting it is refused. — proof: the ruleset `release tags` read back on
+  2026-12-11 — `active`, no bypass actors, `refs/tags/v*`, the rules `deletion` and `update`,
+  `current_user_can_bypass: never`; the probe tag `v-ruleset-probe` on `5500a61`: the push
+  created it, moving it to `f83cba0` was refused (GH013 "Cannot update this protected ref"),
+  deleting it was refused (GH013 "Cannot delete this tag"), and it stayed on `5500a61`
 - [ ] AC-3 — Given the emergency path that `CONTRIBUTING.md` describes, when it is followed on
   the probe tag — the tag ruleset switched to `disabled`, the probe deleted, the ruleset switched
   back to `active` — then the probe is gone, the ruleset reads `active` again with its rules
@@ -266,3 +275,45 @@ next release proves AC-4 and the live half of AC-5; that booking closes it.
 
 - The release workflow green with the new step order (AC-5 live), the release `immutable: true`,
   `gh release verify` passes (AC-4). Booked with `/step-done`; F-039 becomes `DONE`.
+
+## History
+
+### F-039a — done 2026-12-11
+
+**Implemented:** Two rulesets created through the GitHub API and read back: `main` (ID
+29289875) on the default branch with the rules `deletion` and `non_fast_forward`, and
+`release tags` (ID 29290512) on `refs/tags/v*` with `deletion` and `update`; both `active`,
+without bypass actors, and GitHub reports `current_user_can_bypass: never` for the maintainer.
+Immutable releases are on (`enabled: true`). The red samples ran on the live repository: the
+rewind of `main` and the move and deletion of the probe tag `v-ruleset-probe` were refused.
+The emergency path followed — `release tags` switched to `disabled`, the probe deleted, the
+ruleset switched back to `active` and read back with its rules unchanged — and left the remote
+tags exactly as recorded before the step: `v0.1.0` to `v0.5.2`, no probe.
+
+AC-3 stays open although its run is proven: the criterion names the path as `CONTRIBUTING.md`
+describes it, and that text comes with F-039b, which checks AC-3 off. AC-4 in part: the
+setting reads `enabled: true`, `gh release verify v0.5.2` fails ("no attestations for tag
+v0.5.2", exit 1), and every release published before reads `immutable: false`; the positive
+half needs the next release.
+
+**Decisions:**
+- The commands that Claude Code's permission check refuses — a force-push to a tag and the
+  deletion of a remote tag — ran in the operator's terminal after the operator's go, not through
+  another route such as the Git references API: going around the check would defeat it. Claude
+  read every result back with `git ls-remote`.
+
+**Deviation from plan:**
+- The probe tag's move, its refused deletion and its deletion in the emergency path were run by
+  the operator, not by Claude (Decisions).
+- The first rewind attempt never reached GitHub: in zsh, `:r` after a variable is a modifier,
+  so the refspec arrived garbled and git stopped locally; repeated with the variable in braces.
+- The probe was a lightweight tag; the plan did not say which kind.
+
+**Findings:**
+- The `v*` tags were unprotected only while the probe was deleted; with the steps following
+  each other, the emergency path takes about a minute.
+- GitHub returns the `update` rule of a tag ruleset without its parameter
+  (`update_allows_fetch_and_merge`) when it is read back; the red sample shows that it blocks
+  updates.
+- The two pitfalls — zsh's `:r` modifier in a refspec, and Claude Code refusing tag
+  force-pushes and tag deletions — are in the knowledge graph.
