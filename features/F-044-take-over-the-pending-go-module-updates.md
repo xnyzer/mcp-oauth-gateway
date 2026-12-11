@@ -2,10 +2,10 @@
 id: F-044
 title: Take over the pending Go module updates and ship them in 0.5.3
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-11
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -93,11 +93,19 @@ x/arch change nothing on the gateway's path. Details in the Specification.
   linux/arm64; the release `v0.5.3` is the latest, reads `immutable: true` and carries the
   changelog section as `just release-notes 0.5.3` prints it; `gh release verify v0.5.3` passes,
   for `v0.5.2` it fails (2026-12-11)
-- [ ] AC-5 — Given the operator's own deployment, when 0.5.3 is deployed with the routine in the
+- [x] AC-5 — Given the operator's own deployment, when 0.5.3 is deployed with the routine in the
   private deployment notes, then its compose file names `0.5.3` with the digest GHCR serves for
   it — read on the workstation, not on the host —, the container runs that digest, reports
   v0.5.3 and turns healthy, `/healthz` answers 200 and `/mcp` without a token 401 through the
   public address, and a connected Claude client still works without connecting anew.
+  — proof: on 2026-12-11 `gh release verify v0.5.3`
+  passed and the registry gave the digest of `0.5.3`, read on the workstation; on the host the
+  compose file and the data were backed up, the image line set to
+  `0.5.3@sha256:026cbfa20ac9b9cbc3dd7391ca27c5f18e491ade976a9d0affd2fd63fb581a8d`, and
+  `docker compose pull` and `docker compose up -d --wait` reported the container healthy; it
+  runs that digest and reports v0.5.3; through the public address `/healthz` answered 200 and
+  `/mcp` without a token 401; the operator's Claude connector kept working without connecting
+  anew
 
 ### Edge cases
 
@@ -284,5 +292,22 @@ Dependabot closed #42 itself.
 
 **Deviation from plan:** None — the written release steps matched; the docs needed no
 correction.
+
+**Findings:** None.
+
+### F-044c — done 2026-12-11
+
+**Implemented:** The operator's own deployment runs 0.5.3. On the workstation `gh release verify
+v0.5.3` passed and the registry gave the digest of `0.5.3`; on the host the compose file and the
+data directory were backed up, the image line moved from `0.5.2@sha256:3667b77a…` to
+`0.5.3@sha256:026cbfa2…`, `docker compose pull` fetched the new image while 0.5.2 kept serving,
+and `docker compose up -d --wait` recreated the container, which turned healthy within seconds.
+The private deployment notes name 0.5.3 and the new backup set, their mirror of the compose file
+is updated, and `CLAUDE.md` says the deployment runs 0.5.3.
+
+**Decisions:** None beyond the plan.
+
+**Deviation from plan:** None — the digest routine written in F-039c ran as written, its first
+change of version.
 
 **Findings:** None.

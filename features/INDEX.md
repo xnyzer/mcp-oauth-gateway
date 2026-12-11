@@ -45,11 +45,10 @@ with its reasons.
 _As of 2026-12-11._
 
 1. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags are protected, a release checks its changelog first, and the own deployment pins its image by digest (F-039a to F-039c); release 0.5.3 has proven immutability, its closing remains to be booked.
-2. [F-044](F-044-take-over-the-pending-go-module-updates.md) — the Go modules from Dependabot's group pull request, released in 0.5.3 (F-044a, F-044b); the deployment to the own instance remains.
-3. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
-4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-5. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
-6. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
+3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+4. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
+5. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -63,7 +62,6 @@ _As of 2026-12-11._
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | IN-PROGRESS |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
-| [F-044](F-044-take-over-the-pending-go-module-updates.md) | Take over the pending Go module updates and ship them in 0.5.3 | IN-PROGRESS |  |
 
 ### Closed
 
@@ -71,6 +69,7 @@ _As of 2026-12-11._
 |----|-------|--------|------|
 | [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) | Close the x/net IDNA advisory with a patch release | DONE | 2026-12-11 |
 | [F-043](F-043-accept-reviewed-vulnerability-findings.md) | Accept reviewed vulnerability findings without a fix in vulncheck | DONE | 2026-12-11 |
+| [F-044](F-044-take-over-the-pending-go-module-updates.md) | Take over the pending Go module updates and ship them in 0.5.3 | DONE | 2026-12-11 |
 | [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Read the Go release from go.mod and check every pin against it | DONE | 2026-12-10 |
 | [F-040](F-040-take-over-pending-dependabot-updates-and.md) | Take over pending Dependabot updates and name the scanned image | DONE | 2026-12-10 |
 | [F-032](F-032-harden-the-repository-and-the-supply.md) | Harden the repository and the supply chain | DONE | 2026-12-09 |

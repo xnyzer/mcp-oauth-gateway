@@ -26,7 +26,7 @@ not repeated here.
 ## Status & where to start
 **State (2026-12-11): released and live.** **v0.5.3 is public** — multi-arch image on GHCR
 (`ghcr.io/xnyzer/mcp-oauth-gateway`, tags `0.5.3`/`0.5`), the first immutable release; the
-deployment runs `0.5.2` since 2026-12-11. The gateway is a hard fork of
+deployment runs `0.5.3` since 2026-12-11. The gateway is a hard fork of
 `sigbit/mcp-auth-proxy` (Go + Ory Fosite),
 feature-complete against `SPEC.md`, security-audited (F-006b) and live-verified against Claude
 web + iOS (F-006c), end to end again on 2026-08-21: Claude connects via **CIMD**, no longer via
