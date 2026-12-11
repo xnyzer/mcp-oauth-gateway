@@ -5,7 +5,13 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
-## [Unreleased]
+## [0.5.3] — 2026-12-11
+
+A maintenance release: three Go modules move to their current versions, and from this release
+on a published release keeps its tag and files. **Nothing to do besides upgrading** — no
+configuration, data or token changes, so the signing key and the stored tokens carry over and
+connected clients stay connected. Consider pinning the image by version and digest when you
+upgrade (README, Operations → Upgrades).
 
 ### Security
 
