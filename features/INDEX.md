@@ -44,7 +44,7 @@ with its reasons.
 
 _As of 2026-12-11._
 
-1. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags are protected, and a release checks its changelog before it builds (F-039a, F-039b); the own deployment's digest pin remains, and the next release closes it.
+1. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags are protected, a release checks its changelog first, and the own deployment pins its image by digest (F-039a to F-039c); it waits for the next release, which proves immutability and closes it.
 2. [F-044](F-044-take-over-the-pending-go-module-updates.md) — routine upkeep of the Go modules without an advisory; after the security items, so it takes whatever the group pull request holds by then.
 3. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
 4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.

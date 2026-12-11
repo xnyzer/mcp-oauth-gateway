@@ -104,10 +104,17 @@ image by version and digest. Details in the Specification.
   the example's image line with real values, a digest from another image failed ("not found");
   `SECURITY.md` (Supported versions), `THREAT-MODEL.md` (Notable caveats) and `CHANGELOG.md`
   `[Unreleased]` Security read
-- [ ] AC-8 — Given the operator's own deployment, when its compose file is read and the gateway
+- [x] AC-8 — Given the operator's own deployment, when its compose file is read and the gateway
   is redeployed, then the image is pinned by version and digest, the running container's image
   has that digest, the gateway turns healthy, and the private deployment notes describe the
-  update routine with the digest.
+  update routine with the digest. — proof: on 2026-12-11 the compose file on the
+  host names `ghcr.io/xnyzer/mcp-oauth-gateway:0.5.2@sha256:3667b77a6d47ce6e47099d5f3e79b3e475ea4b811fe75b0c9f4e048cd8b1ae1f`,
+  the digest of the multi-arch index GHCR serves for 0.5.2 (`docker buildx imagetools
+  inspect`); `docker compose pull` resolved it and `docker compose up -d --wait` recreated the
+  container, which reported healthy; the running container's image is that digest and reports
+  v0.5.2; through the public address `/healthz` answered 200 and `/mcp` without a token 401;
+  the private deployment notes describe the update with the digest, their `sed` line tested on
+  a copy of the compose file
 
 ### Edge cases
 
@@ -371,5 +378,39 @@ release.
 - Beyond the plan: `setup.sh` names the digest among the placeholders, and `THREAT-MODEL.md`
   says the GHCR tags stay movable.
 - AC-5 stays open until the next release runs the new step order (Closing).
+
+**Findings:** None.
+
+### F-039c — done 2026-12-11
+
+**Implemented:** The operator's own deployment pins the gateway image by version and digest:
+its compose file names `0.5.2@sha256:3667b77a…`, the digest GHCR serves for 0.5.2 — the image
+the container already ran, so the binary did not change. The compose file was backed up first;
+`docker compose pull` confirmed the digest against GHCR, and `docker compose up -d --wait`
+recreated the container, which turned healthy within seconds. The private deployment notes
+have the new routine: on the workstation, verify the release's attestation and read the new
+version's digest from the registry; on the host, set version and digest with one `sed` line and
+start with `--wait`. Their local mirror of the compose file is updated.
+
+**Decisions:**
+- The digest stays (operator, after asking whether it must always be used from now on): only
+  the image line carries it, every command besides the update stays the same, and an update
+  costs one extra command — reading the digest.
+- Only the compose file was backed up, not the data directory: the image did not change
+  (operator, as proposed).
+- The digest is read from the registry on the workstation, never taken from the host — the host
+  would only confirm its own state.
+
+**Deviation from plan:**
+- The routine starts with `docker compose up -d --wait` instead of `up -d` and a separate status
+  check: Compose itself waits until the container is healthy.
+- A flaw in the new routine, found while re-reading: it put the digest after `sha256:`, although
+  the digest command prints it with that prefix; the `sed` line now takes the output unchanged,
+  tested on a copy of the compose file.
+- From the independent review: (1) the header comment of the compose file still named v0.5.1,
+  stale since the 0.5.2 deployment; it now names no version and points to the image line, so it
+  cannot go stale again — changed on the host (comment only, no restart, the file validated) and
+  in the mirror. (2) The backup name in the routine used a placeholder the notes did not explain;
+  it now uses the new version's placeholder like the rest of the routine.
 
 **Findings:** None.
