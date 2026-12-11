@@ -127,17 +127,15 @@
       .grants {
         margin: 0.5rem 0 0.25rem;
       }
-      .footer {
+      #gateway-version {
         margin-top: 2rem;
-        font-size: 0.85rem;
       }
-      .footer a {
-        color: #667eea;
-      }
+{{template "nav_style"}}
     </style>
   </head>
   <body>
     <div class="settings-container">
+{{template "nav" .Nav}}
       <h1>Settings</h1>
       <div class="subtitle">Signed in as {{.Username}}</div>
 
@@ -369,7 +367,6 @@
       </form>
       {{end}}
 
-      <div class="footer"><a href="/.auth/logout">Logout</a></div>
       {{if .Version}}
       <div class="muted small" id="gateway-version">
         mcp-oauth-gateway {{.Version}}

@@ -2,7 +2,7 @@
 id: F-034
 title: Land on the settings page after a direct login
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-10-13
 done:
@@ -96,16 +96,21 @@ ID is the ID of the persisted operator account.
 - [ ] AC-3 — Given a stored target that fails normalisation (`//evil.example`,
   `/\evil.example`, `https://evil.example`), when any of the three logins completes, then it ends
   on the default target of its session kind (AC-1, AC-2) and never on `/` or the stored value.
-- [ ] AC-4 — Given an authorized operator session, when it opens `/.auth/login`, then the answer
+- [x] AC-4 — Given an authorized operator session, when it opens `/.auth/login`, then the answer
   is `302` to `/.auth/settings`; given an authorized session of another kind, then the answer is
   the signed-in view (`200`); given no authorized session, then the page shows the form as today,
   and with a sole OIDC provider, no password and automatic selection on, it still redirects to
-  the provider.
-- [ ] AC-5 — Given the settings page or the signed-in view, when it is rendered, then a
+  the provider. — proof: `TestLoginPageSendsTheOperatorToSettings`,
+  `TestLoginPageShowsOtherSessionsTheSignedInView`, `TestLoginPageBreaksTheLoopThroughASoleProvider`
+  (with and without a session), `TestLoginPageTreatsANonTrueFlagAsLoggedOut`, `TestLoginAutoRedirect`,
+  `TestLoginReturnsToRequestedPath`
+- [x] AC-5 — Given the settings page or the signed-in view, when it is rendered, then a
   navigation bar at the top lists "Settings" — only for the operator account, marked as current
   on the settings page — and "Log out", and the footer holds no second log-out link; given an
   OIDC session, then its bar has no "Settings" link; following "Log out" ends the session (the
-  next visit to `/.auth/settings` goes to the login).
+  next visit to `/.auth/settings` goes to the login). — proof:
+  `TestSettingsPageCarriesTheNavigationBar`; the bar of other sessions in
+  `TestLoginPageShowsOtherSessionsTheSignedInView` and `TestLoginPageTreatsAStaleSessionAsNotTheOperator`
 - [ ] AC-6 — Given the change, when SPEC §1.12, `CHANGELOG.md` and `docs/VERIFICATION.md` are
   read, then they describe the default targets, the behaviour of `/.auth/login` with a session,
   the signed-in view and the navigation bar.
@@ -245,3 +250,43 @@ session: an authentication path, the reach that makes it L.
   check of `docs/VERIFICATION.md`: a direct login lands on the settings page, the bar is there,
   "Log out" ends the session.
 - Fulfils AC-6 (changelog), AC-7; EC-5 is seen live.
+
+## History
+
+### F-034a — done 2026-12-12
+
+**Implemented:** `GET /.auth/login` looks at the session before anything else (`handleLogin` in
+`pkg/auth/login.go`). A session whose flag is exactly `true` gets no form: `isOperatorSession`
+compares the session's user with the persisted operator account — the settings page's
+comparison — and sends the operator to `/.auth/settings`; any other session gets the signed-in
+view (`templates/signed_in.html`); a store error renders the error page. The check runs before
+the automatic redirect to a sole OIDC provider. The settings page and the signed-in view include
+the navigation bar of `templates/nav.html`, whose entries the handlers fill (`navData` in
+`render.go`): "Settings", marked current, only on the settings page, and "Log out"; the settings
+page's footer link is gone. SPEC §1.12 describes the login page with a session, the signed-in
+view and the bar. The tests are in `pkg/auth/login_session_test.go`; ten red probes in a copy of
+the tree each turned the guarding test red.
+
+**Decisions:**
+- The bar is labelled "MCP OAuth Gateway", like the page titles; the build version keeps the
+  space the footer link gave it.
+- `isOperatorSession` makes exactly the settings page's comparison: a guard against an empty
+  user ID was dropped again, because no real session reaches it and it would make the two checks
+  differ.
+- The OIDC identity in the tests is `someone@idp.example` (the reserved `.example` domain):
+  privacy-lint allows `example.com` itself but not a subdomain of it, and blocked the commit of a
+  test file this step touches. Changed in all three tests that used it.
+
+**Deviation from plan:**
+- `TestPasskeyEnrollmentAndLoginRoundTrip` read the login page twice with a logged-in browser;
+  it now reads the passkey button with a fresh browser and takes the session's CSRF token from
+  the settings page — a consequence of AC-4.
+- EC-6 kept `RequireAuth` as it was; for a flag of another type than `bool` it now answers `401`
+  instead of panicking (first finding).
+
+**Findings:**
+- Fixed in this step: `RequireAuth` asserted the session flag to `bool` without checking, so a
+  flag of another type panicked on the request path — a `500` through the recovery middleware
+  instead of the `401` a `false` flag gets. It now reads the flag like the login page does —
+  `TestRequireAuthRefusesANonTrueFlag`. Found by the independent review; reachable only through a
+  value the gateway never writes into its signed cookie.

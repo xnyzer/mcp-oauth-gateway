@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signed in - MCP OAuth Gateway</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        margin: 0;
+        padding: 2rem 1rem;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+      .signed-in-container {
+        background: white;
+        padding: 2.5rem;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+        max-width: 480px;
+        width: 100%;
+        align-self: flex-start;
+      }
+      h1 {
+        color: #333;
+        margin: 0 0 1rem;
+        font-size: 1.6rem;
+        font-weight: 600;
+      }
+      p {
+        color: #555;
+        line-height: 1.5;
+      }
+{{template "nav_style"}}
+    </style>
+  </head>
+  <body>
+    <div class="signed-in-container">
+{{template "nav" .Nav}}
+      <h1>You are signed in</h1>
+      <p>
+        Your login worked. There is nothing else to do on this page: when an
+        MCP client connects, it brings you to the page where you approve its
+        access.
+      </p>
+    </div>
+  </body>
+</html>

@@ -20,12 +20,62 @@ import (
 // handleLogin serves the login page (the route is GET-only; POST is wired
 // straight to handleLoginPost in SetupRoutes).
 func (a *AuthRouter) handleLogin(c *gin.Context) {
+	// A session that is already logged in gets no form (F-034). This runs
+	// before the automatic redirect to a sole provider: after an OIDC login
+	// that redirect would start the next login, a loop through the provider.
+	if isAuthorized(sessions.Default(c)) {
+		a.handleSignedInVisit(c)
+		return
+	}
 	// Auto-redirect to the sole provider if enabled and no password is set
 	if !a.noProviderAutoSelect && len(a.passwordHash) == 0 && len(a.providers) == 1 {
 		c.Redirect(http.StatusFound, a.providers[0].AuthURL())
 		return
 	}
 	a.renderLogin(c, "")
+}
+
+// isAuthorized reports whether the session completed a login. Only the
+// boolean true counts; anything else is treated as not logged in.
+func isAuthorized(session sessions.Session) bool {
+	authorized, ok := session.Get(SessionKeyAuthorized).(bool)
+	return ok && authorized
+}
+
+// handleSignedInVisit answers /.auth/login for a session that is already
+// logged in: the operator account goes to its settings page, any other
+// session sees that its login worked (F-034). A store error is an error, not
+// a guess at either answer (§6).
+func (a *AuthRouter) handleSignedInVisit(c *gin.Context) {
+	isOperator, err := a.isOperatorSession(c)
+	if err != nil {
+		a.renderError(c, err)
+		return
+	}
+	if isOperator {
+		c.Redirect(http.StatusFound, SettingsEndpoint)
+		return
+	}
+	a.renderSignedIn(c)
+}
+
+// isOperatorSession reports whether the session belongs to the persisted
+// operator account — the comparison the settings page makes (SPEC §1.12).
+// Without a user store, or before the account exists, no session does; a
+// session whose user is no longer the account (the store was reset) does not.
+func (a *AuthRouter) isOperatorSession(c *gin.Context) (bool, error) {
+	if a.users == nil {
+		return false, nil
+	}
+	user, err := a.users.GetUser(c.Request.Context())
+	if errors.Is(err, fosite.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	sessionUserID, _ := sessions.Default(c).Get(SessionKeyUserID).(string)
+	return sessionUserID == user.ID, nil
 }
 
 // lockoutKey identifies the single operator account in the lockout store
@@ -196,8 +246,10 @@ func (a *AuthRouter) RequireAuth() gin.HandlerFunc {
 			return
 		}
 
-		if !authorized.(bool) {
-			// not expected
+		if !isAuthorized(session) {
+			// A flag that is present but not true is not expected. It is read
+			// without a type assertion, so a value of another type is refused
+			// like false instead of panicking on the request path (§6).
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
 			return
 		}

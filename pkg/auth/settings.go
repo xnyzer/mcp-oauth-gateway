@@ -52,6 +52,9 @@ type settingsTemplateData struct {
 	ConfirmRevokeAll bool
 	// Version is the build version for the page footer; empty hides it.
 	Version string
+	// Nav is the navigation bar; the settings page is only ever shown to the
+	// operator account, so its own entry is always there and current.
+	Nav navData
 }
 
 // handleSettings renders the session-gated settings page (SPEC §1.12):
@@ -96,6 +99,7 @@ func (a *AuthRouter) handleSettings(c *gin.Context) {
 		// (SPEC §1.12, no XSS).
 		ConfirmRevokeAll: c.Query("confirm") == "revoke_all",
 		Version:          a.version,
+		Nav:              navData{SettingsLink: true, OnSettings: true},
 	}
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.Status(http.StatusOK)

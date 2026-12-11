@@ -1,0 +1,46 @@
+{{/*
+  The navigation bar of the pages a session sees after the login (F-034): the
+  settings page and the signed-in view. It lists the pages this session may
+  open and the log-out link. Which entries show is decided by the handler
+  (navData), never here, so the template makes no access decision.
+*/}}
+{{define "nav_style"}}
+      .session-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin: 0 0 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #eee;
+        font-size: 0.9rem;
+      }
+      .session-nav-brand {
+        color: #777;
+        font-weight: 600;
+      }
+      .session-nav-links {
+        display: flex;
+        gap: 1rem;
+      }
+      .session-nav-links a {
+        color: #667eea;
+        text-decoration: none;
+      }
+      .session-nav-links a:hover {
+        text-decoration: underline;
+      }
+      .session-nav-links a[aria-current="page"] {
+        color: #333;
+        font-weight: 600;
+      }
+{{end}}
+{{define "nav"}}
+      <nav class="session-nav" aria-label="Gateway">
+        <span class="session-nav-brand">MCP OAuth Gateway</span>
+        <span class="session-nav-links">
+          {{if .SettingsLink}}<a href="/.auth/settings"{{if .OnSettings}} aria-current="page"{{end}}>Settings</a>{{end}}
+          <a href="/.auth/logout">Log out</a>
+        </span>
+      </nav>
+{{end}}

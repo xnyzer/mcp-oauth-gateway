@@ -22,6 +22,9 @@ type AuthRouter struct {
 	unauthorizedTemplate *template.Template
 	errorTemplate        *template.Template
 	settingsTemplate     *template.Template
+	// signedInTemplate is what /.auth/login shows a session that is logged in
+	// but is not the operator account (F-034).
+	signedInTemplate *template.Template
 	// When true, do not auto-redirect to the sole provider even if
 	// there is only one provider and no password is set.
 	noProviderAutoSelect bool
@@ -99,7 +102,14 @@ func NewAuthRouter(cfg Config) (*AuthRouter, error) {
 		return nil, err
 	}
 
-	settingsTmpl, err := template.ParseFS(templateFS, "templates/settings.html", "templates/webauthn_script.html")
+	// The settings page and the signed-in view share the navigation bar of
+	// the pages after the login (nav.html, F-034).
+	settingsTmpl, err := template.ParseFS(templateFS, "templates/settings.html", "templates/webauthn_script.html", "templates/nav.html")
+	if err != nil {
+		return nil, err
+	}
+
+	signedInTmpl, err := template.ParseFS(templateFS, "templates/signed_in.html", "templates/nav.html")
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +139,7 @@ func NewAuthRouter(cfg Config) (*AuthRouter, error) {
 		unauthorizedTemplate: unauthorizedTmpl,
 		errorTemplate:        errorTmpl,
 		settingsTemplate:     settingsTmpl,
+		signedInTemplate:     signedInTmpl,
 		noProviderAutoSelect: cfg.NoProviderAutoSelect,
 		userInfoFields:       cfg.UserInfoFields,
 		users:                cfg.Users,

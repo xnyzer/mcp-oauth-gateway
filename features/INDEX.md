@@ -44,7 +44,7 @@ with its reasons.
 
 _As of 2026-12-12._
 
-1. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page; planned, pulled ahead while [F-041](F-041-lint-the-shell-code-with-shellcheck.md) waits.
+1. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page; in progress, pulled ahead while [F-041](F-041-lint-the-shell-code-with-shellcheck.md) waits.
 2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
 3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
 4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
@@ -57,7 +57,7 @@ _As of 2026-12-12._
 | ID | Title | Status | Done |
 |----|-------|--------|------|
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
-| [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | PLANNED |  |
+| [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | IN-PROGRESS |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
 

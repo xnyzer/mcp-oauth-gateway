@@ -392,7 +392,12 @@ defence-in-depth on top of `SameSite=Lax`. Form POSTs carry it in a hidden
 - `GET /.auth/login` — login page. Backends: **passkey/WebAuthn** (preferred, offered once a
   credential is enrolled), **password** (bcrypt hash(es) from the env config — see below),
   and **generic OIDC** (off by default, active only when configured — and only with an
-  allow-list, §3.1).
+  allow-list, §3.1). A session that is already logged in gets no form: the operator account
+  (the session's user is the persisted operator account, the check of the settings page) is
+  redirected to `/.auth/settings`; any other session — an OIDC login — sees a **signed-in
+  view**: that the login worked, without the identity, a form or the automatic redirect to a
+  sole OIDC provider (which would start the next login). Only a session flag of exactly `true`
+  counts as logged in; a store error while telling the two apart answers the error page.
 - `POST /.auth/login` — password verification. **Rate limiting / lockout (SR-6):** per-IP token
   bucket on the login surfaces (password + passkey ceremony) and a
   per-account lockout after `LOGIN_LOCKOUT_THRESHOLD` consecutive failed password logins
@@ -431,6 +436,10 @@ client reply carrying an extension output nobody asked for MUST fail the ceremon
 | `POST /.auth/settings/password`, `POST /.auth/settings/credentials/delete` | session-gated (CSRF-checked) | form posts (per-session CSRF token + `SameSite=Lax`) |
 | `POST /.auth/settings/clients/revoke`, `.../clients/grants/revoke`, `.../clients/revoke-all` | session-gated (CSRF-checked) | operator revocation: one client, one authorization, or everything |
 
+**Navigation:** the settings page and the signed-in view share a bar that lists the pages the
+session may open — the settings page only for the operator account — and `GET /.auth/logout`.
+The consent page has none: leaving it would abandon the authorization in progress.
+
 Settings and enrollment additionally require the session to belong to the persisted operator
 account (OIDC-provider sessions get `403`). **Password-fallback rule:** disabling requires ≥ 1
 passkey; the stored flag is only honoured while a passkey exists — deleting the last passkey
@@ -466,10 +475,10 @@ Every revoke emits the SR-8 `revoked` auth event with actor, scope and record co
 kill is distinguishable in the log from the client-initiated RFC 7009 revocations that share the
 event name.
 
-HTML pages (login/consent/error/unauthorized/settings) are the §1.5 "non-redirectable error"
-and login surfaces; they MUST NOT reflect unvalidated request input (XSS — settings messages
-are fixed server-side texts selected by code) and MUST NOT reveal whether a user exists
-(SR-6).
+HTML pages (login with its signed-in view/consent/error/unauthorized/settings) are the §1.5
+"non-redirectable error" and login surfaces; they MUST NOT reflect unvalidated request input
+(XSS — settings messages are fixed server-side texts selected by code) and MUST NOT reveal
+whether a user exists (SR-6).
 
 ### 1.13 Health — `GET /healthz`
 

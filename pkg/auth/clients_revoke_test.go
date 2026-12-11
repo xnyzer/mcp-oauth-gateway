@@ -139,7 +139,7 @@ func TestSettingsRevokeRejectsForeignSession(t *testing.T) {
 	router.Use(func(c *gin.Context) {
 		session := sessions.Default(c)
 		session.Set(SessionKeyAuthorized, true)
-		session.Set(SessionKeyUserID, "someone@idp.example.com")
+		session.Set(SessionKeyUserID, "someone@idp.example")
 		session.Set(SessionKeyCSRF, foreignCSRF)
 		require.NoError(t, session.Save())
 		c.Next()

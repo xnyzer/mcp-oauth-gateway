@@ -198,8 +198,9 @@ func TestPasskeyEnrollmentAndLoginRoundTrip(t *testing.T) {
 	require.Len(t, stored, 1)
 	require.Equal(t, "Test Key", stored[0].Name)
 
-	// The login page now offers the passkey button.
-	pageResp, err := client.Get(server.URL + LoginEndpoint)
+	// The login page now offers the passkey button — to a browser that is
+	// not logged in; a logged-in one is sent on (F-034).
+	pageResp, err := newTestClient(t).Get(server.URL + LoginEndpoint)
 	require.NoError(t, err)
 	page, err := io.ReadAll(pageResp.Body)
 	pageResp.Body.Close()
@@ -227,8 +228,10 @@ func TestPasskeyEnrollmentAndLoginRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, stored[0].LastUsedAt.IsZero(), "login must stamp LastUsedAt")
 
-	// Replay: the consumed ceremony state must not allow a second finish.
-	replayToken := fetchCSRFToken(t, freshClient, server.URL+LoginEndpoint)
+	// Replay: the consumed ceremony state must not allow a second finish. The
+	// session's token comes from the settings page: the login page sends a
+	// logged-in session there (F-034).
+	replayToken := fetchCSRFToken(t, freshClient, server.URL+SettingsEndpoint)
 	replayResp := postWithCSRF(t, freshClient, server.URL+WebAuthnLoginFinishEndpoint, replayToken, "application/json", strings.NewReader("{}"))
 	replayResp.Body.Close()
 	require.Equal(t, http.StatusUnauthorized, replayResp.StatusCode)
@@ -349,7 +352,7 @@ func TestSettingsRejectForeignSession(t *testing.T) {
 	router.Use(func(c *gin.Context) {
 		session := sessions.Default(c)
 		session.Set(SessionKeyAuthorized, true)
-		session.Set(SessionKeyUserID, "someone@idp.example.com")
+		session.Set(SessionKeyUserID, "someone@idp.example")
 		// A matching CSRF token so the register POST reaches the own-user
 		// gate under test rather than tripping the CSRF guard first.
 		session.Set(SessionKeyCSRF, foreignCSRF)

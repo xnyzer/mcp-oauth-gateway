@@ -29,6 +29,20 @@ type errorTemplateData struct {
 	ErrorMessage string
 }
 
+// navData fills the navigation bar of the pages after the login (nav.html,
+// F-034). The handler decides the entries; the template only renders them.
+type navData struct {
+	// SettingsLink shows the settings entry. Only the operator account may
+	// open the settings page (SPEC §1.12), so no other session gets it.
+	SettingsLink bool
+	// OnSettings marks the settings entry as the page being shown.
+	OnSettings bool
+}
+
+type signedInTemplateData struct {
+	Nav navData
+}
+
 func (a *AuthRouter) renderLogin(c *gin.Context, passwordError string) {
 	// Mint (or reuse) the per-session CSRF token and persist it before the
 	// form is served, so the subsequent login POST / passkey fetch can be
@@ -61,6 +75,17 @@ func (a *AuthRouter) renderLogin(c *gin.Context, passwordError string) {
 		// itself cannot fail.
 		_ = c.AbortWithError(http.StatusInternalServerError, err)
 		return
+	}
+}
+
+// renderSignedIn shows a logged-in session that is not the operator account
+// that its login worked (F-034). Such a session may open no page of the
+// gateway's own, so the bar offers only the log-out link.
+func (a *AuthRouter) renderSignedIn(c *gin.Context) {
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.Status(http.StatusOK)
+	if err := a.signedInTemplate.Execute(c.Writer, signedInTemplateData{Nav: navData{}}); err != nil {
+		_ = c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
 
