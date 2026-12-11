@@ -2,10 +2,10 @@
 id: F-039
 title: Protect main and the release tags with rulesets and immutable releases
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-09
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -74,15 +74,24 @@ image by version and digest. Details in the Specification.
   probe deleted, the ruleset switched back to `active` and read back with target and rules
   unchanged; `git ls-remote --tags` matched the record taken before the step — `v0.1.0` to
   `v0.5.2`, no probe; `CONTRIBUTING.md`, Releases, describes this path
-- [ ] AC-4 — Given immutable releases switched on (`enabled: true`, read back through the API),
+- [x] AC-4 — Given immutable releases switched on (`enabled: true`, read back through the API),
   when the next release is published by the release workflow, then the workflow finishes green
   without a change to how it creates the release, the release reads `immutable: true`, and
   `gh release verify` passes for its tag; for `v0.5.2`, published before, it fails, as
-  immutability applies only to releases published after the switch.
-- [ ] AC-5 — Given a tag whose commit has no `CHANGELOG.md` section for its version, when the
+  immutability applies only to releases published after the switch. — proof: immutable releases
+  read `enabled: true` (F-039a); release 0.5.3, published by the release workflow on 2026-12-11
+  (F-044b), ran green with the same pinned release action, which creates a draft and publishes
+  it; `v0.5.3` reads `immutable: true`; `gh release verify v0.5.3` passes ("Release v0.5.3
+  verified"), for `v0.5.2` it fails ("no attestations", exit 1)
+- [x] AC-5 — Given a tag whose commit has no `CHANGELOG.md` section for its version, when the
   release workflow runs, then it stops before it logs in to GHCR or builds — no image and no
   release are published. The same check runs locally before tagging; it passes for a version
-  that has a section and fails, naming the version, for one that has none.
+  that has a section and fails, naming the version, for one that has none. — proof:
+  `release.yml` runs `scripts/release-notes.sh` as step 4, right after the runtime-base check
+  and before QEMU, Buildx, the GHCR login and the build — the run on `v0.5.3` shows that order
+  and was green; a tag without its section stops there: the step, run locally as the runner
+  runs it, failed with exit 1 naming the version, and the red samples in scratch copies failed
+  (F-039b); `just release-notes` passes for 0.5.2 and 0.5.3 and fails for 9.9.9, naming it
 - [x] AC-6 — Given `CONTRIBUTING.md`, when it is read, then a section "Releases" says how a
   release is cut (changelog section, runtime base current, the local checks, annotated tag, the
   workflow, `gh release verify`), that `main` and the `v*` tags are protected without exception
@@ -414,3 +423,7 @@ start with `--wait`. Their local mirror of the compose file is updated.
   it now uses the new version's placeholder like the rest of the routine.
 
 **Findings:** None.
+
+**Closed 2026-12-11:** release 0.5.3 (F-044b) proved the last two criteria — it is the first
+immutable release, attested and verified, and the release workflow ran its changelog check
+before the build. Every criterion of F-039 holds.

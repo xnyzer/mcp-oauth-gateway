@@ -44,11 +44,10 @@ with its reasons.
 
 _As of 2026-12-11._
 
-1. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags are protected, a release checks its changelog first, and the own deployment pins its image by digest (F-039a to F-039c); release 0.5.3 has proven immutability, its closing remains to be booked.
-2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
-3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-4. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
-5. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+1. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
+2. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+3. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
+4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -60,13 +59,13 @@ _As of 2026-12-11._
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
-| [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | IN-PROGRESS |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | DONE | 2026-12-11 |
 | [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) | Close the x/net IDNA advisory with a patch release | DONE | 2026-12-11 |
 | [F-043](F-043-accept-reviewed-vulnerability-findings.md) | Accept reviewed vulnerability findings without a fix in vulncheck | DONE | 2026-12-11 |
 | [F-044](F-044-take-over-the-pending-go-module-updates.md) | Take over the pending Go module updates and ship them in 0.5.3 | DONE | 2026-12-11 |
