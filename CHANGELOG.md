@@ -5,7 +5,15 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
-## [Unreleased]
+## [0.6.0] — 2026-12-11
+
+A feature and security release. The gateway now refuses request paths with dot segments or
+encoded separators, which an upstream could read as a path the gateway never checked, and a new
+opt-in setting, `PROXY_ALLOWED_PATHS`, limits the paths it forwards to the upstream. **Nothing
+to do besides upgrading** — no data or token changes, so the signing key and the stored tokens
+carry over and connected clients stay connected. If your upstream serves more than MCP, set
+`PROXY_ALLOWED_PATHS` to your MCP path (for example `/mcp`). Pin the image by version and
+digest when you upgrade (README, Operations → Upgrades).
 
 ### Added
 
