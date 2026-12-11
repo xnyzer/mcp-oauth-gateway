@@ -2,10 +2,10 @@
 id: F-045
 title: Limit the proxied paths to a configured allowlist
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-11
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -114,10 +114,13 @@ setting's name (`PROXY_ALLOWED_PATHS`, as proposed). Settled in the specificatio
   then they describe R1–R5 and the new `400`; the changelog calls out the behaviour change for
   existing deployments and credits pull request #31 without naming the contributor. — proof:
   independent review in `/step-done` of F-045a and F-045b; `just check`
-- [ ] AC-8 — Given the release, when it is published, then it is an immutable GitHub release
+- [x] AC-8 — Given the release, when it is published, then it is an immutable GitHub release
   with the multi-arch image on GHCR, the operator's instance runs it pinned by digest, and a
   live probe answers a dot-segment request with `400` (and, with an allowlist set there, a
-  path outside it with `404`).
+  path outside it with `404`). — proof: release workflow green; `gh release verify v0.6.0`
+  passes, `immutable: true`; GHCR `0.6.0`/`0.6` for linux/amd64 and linux/arm64; the
+  operator's instance runs `0.6.0` pinned by digest; live probes: dot-segment and encoded paths
+  `400`, `/v1/admin` `404` with `PROXY_ALLOWED_PATHS=/mcp`
 
 ### Edge cases
 
@@ -336,3 +339,31 @@ The commit hook's privacy lint flagged a pre-existing loopback test value in
 `TestIsLoopbackHost`, an address of `127.0.0.0/8` outside its allowlist: the file was committed
 for the first time since the lint arrived. It is now `127.0.0.0`, a loopback address the lint
 already allows, still other than `127.0.0.1`; the case was seen red.
+
+### F-045c — done 2026-12-11
+
+**Implemented:** Release 0.6.0: the changelog's Unreleased section became `[0.6.0]` with an
+upgrade note, and `CLAUDE.md` named v0.6.0 as public (release commit `9fbf730`, pushed with the
+three commits of F-045 before the tag). The annotated tag `v0.6.0` started the release
+workflow, which published the immutable release — `gh release verify` passes — and the
+multi-arch image `0.6.0`/`0.6`. The operator's instance moved from 0.5.3 to 0.6.0, pinned by
+version and digest after a backup of the compose file and the data, with
+`PROXY_ALLOWED_PATHS=/mcp` as an `environment:` entry of the compose file; it came up healthy.
+Live probes through the public URL, against a baseline taken on 0.5.3: the fronting reverse
+proxy passes dot segments through unchanged, which 0.5.3 answered `401` and 0.6.0 answers
+`400`; `/v1/admin`, `/` and `/mcpx` turned from `401` to `404`; `/mcp` keeps its `401`
+challenge; `/healthz` and the discovery documents stay `200`. The operator confirmed that the
+Claude connector works, a tool call included. `docs/VERIFICATION.md` gained the probe, and
+`CLAUDE.md` names 0.6.0 as deployed. Pull request #31 was closed with thanks and a pointer to
+the commits, on the operator's word.
+
+**Decisions:** Version 0.6.0, a minor release, as it adds a setting. The operator's instance
+takes the allowlist (operator's choice), set in the compose file rather than the env file, as
+it is no secret. Deployment by SSH, step by step, after the deployment routine.
+
+**Deviation from plan:** The plan named no runbook change; `docs/VERIFICATION.md` §4 gained the
+probe, as it collects the live probe of each security feature.
+
+**Findings:** The independent review found that the runbook text could not tell a fronting
+proxy that resolves dot segments from a gateway older than 0.6.0 — both answer `401`; the
+paragraph now names both cases and how to tell them apart.

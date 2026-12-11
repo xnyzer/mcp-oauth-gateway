@@ -107,6 +107,19 @@ From anywhere that can reach the public URL:
   curl -s -o /dev/null -w "%{http_code}\n" https://<mcp.example.com>/.idp/token \
     -d grant_type=authorization_code -d client_assertion_type=urn:example:other
   ```
+- **Ambiguous paths and the allowlist (F-045):** a path with a dot segment or an encoded
+  separator is turned away before the token check — `400 invalid_request`; a gateway older than
+  0.6.0 answers `401`. With `PROXY_ALLOWED_PATHS` set, a path outside it is `404` instead of
+  `401`. `--path-as-is` keeps curl from resolving the dots itself. A fronting proxy can change
+  the outcome: one that refuses such paths answers itself, and one that resolves them forwards
+  the cleaned path (`/y`, `/.idp/register`), which the gateway answers like any other path —
+  `401` or `404`, as an older gateway would. If the first two probes do not answer `400`, run
+  them once against the gateway's own listen address to tell the proxy from the gateway:
+  ```bash
+  for p in '/x/../.idp/register' '/x/%2e%2e/y' '/v1/admin'; do
+    curl -s -o /dev/null --path-as-is -w "$p -> %{http_code}\n" "https://<mcp.example.com>$p"; done
+  ```
+  Expected: `400`, `400`, and `404` with an allowlist (`401` without).
 
 ## 5. Client verification (manual)
 
