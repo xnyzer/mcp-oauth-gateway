@@ -64,7 +64,7 @@ _As of 2026-12-10._
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
-| [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) | Close the x/net IDNA advisory with a patch release | BACKLOG |  |
+| [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) | Close the x/net IDNA advisory with a patch release | PLANNED |  |
 | [F-043](F-043-accept-reviewed-vulnerability-findings.md) | Accept reviewed vulnerability findings without a fix in vulncheck | BACKLOG |  |
 
 ### Closed
