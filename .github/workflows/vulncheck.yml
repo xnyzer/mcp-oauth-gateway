@@ -1,9 +1,11 @@
 name: vulncheck
 
 # Weekly + on push: govulncheck reports known vulnerabilities in the Go
-# toolchain and dependencies that are actually reachable from our code;
-# image-scan checks the OS packages of the image users pull — the latest
-# release on GHCR — for known vulnerabilities that have a fix (F-032).
+# toolchain and dependencies, and tools/vulncheck fails on every one the code
+# reaches — unless it has no fix and a reviewed entry accepts it — and on every
+# one with a fix in a package the build imports (F-043); image-scan checks the
+# OS packages of the image users pull — the latest release on GHCR — for known
+# vulnerabilities that have a fix (F-032).
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -26,6 +28,12 @@ jobs:
           go-version-input: ""
           go-version-file: go.mod
           go-package: ./...
+          # In JSON, govulncheck fails no run over a finding; the next step
+          # decides. It still fails when it cannot load the packages.
+          output-format: json
+          output-file: govulncheck.json
+      - name: Findings are fixed or reviewed
+        run: go run ./tools/vulncheck govulncheck.json .github/vulncheck-accepted.json
 
   image-scan:
     runs-on: ubuntu-latest

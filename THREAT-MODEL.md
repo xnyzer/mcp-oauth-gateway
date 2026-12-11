@@ -52,11 +52,18 @@
   (Dependabot, weekly `govulncheck`, a weekly Grype scan of the release image's OS packages,
   CodeQL; actions pinned by commit, F-032), not "finished".
 - **Fosite still carries go-jose v3**, which has no fixed release for GHSA-mgcc-cww5-fp2q,
-  GHSA-vvm8-gf78-28g4 and GHSA-4w3g-jfj2-cw2q; v4 is expected with Fosite's next release. Until
-  then the gateway keeps untrusted input away from it: assertion-based client authentication is
-  refused before Fosite parses it, and the signer verifies a token's signature with golang-jwt
-  before Fosite decodes it, so go-jose only ever parses what the gateway signed. (Introspection
-  reaches the signer only for a token whose signature segment matches a stored access token — a
-  path for token holders, not for strangers.) `govulncheck` does not report these advisories, as
-  the Go vulnerability database lists them for v4 only; Dependabot does, and its alerts stay open
-  until the Fosite bump closes them. Tracked as F-037.
+  GHSA-vvm8-gf78-28g4, GHSA-4w3g-jfj2-cw2q and GHSA-6mp9-8xrw-74r4; v4 is expected with Fosite's
+  next release. Until then the gateway keeps untrusted input away from it: assertion-based client
+  authentication is refused before Fosite parses it, and the signer verifies a token's signature
+  with golang-jwt before Fosite decodes it, so go-jose only ever parses what the gateway signed; the
+  claims it signs are the gateway's own values and the userinfo of the operator's own OIDC provider,
+  filtered to the configured fields. (Introspection reaches the signer only for a token whose
+  signature segment matches a stored access token — a path for token holders, not for strangers.)
+  Tracked as F-037. Since 2026-12-09 the Go vulnerability database lists these advisories for v3 as
+  well — GO-2026-6810, -6811, -6812, and GO-2026-6813, which combines -6811 and -6812 and appears as
+  GHSA-6mp9-8xrw-74r4, for which Dependabot has no alert. `govulncheck` reports GO-2026-6810, -6812
+  and -6813 as reachable; GO-2026-6811, a panic in CBC-HMAC decryption, only as imported, as the
+  gateway never decrypts JWE. The `vulncheck` job accepts the three through a reviewed list,
+  `.github/vulncheck-accepted.json`, each with its reason and a re-check date, and fails again as
+  soon as a fix exists, a finding is gone or a date has passed (F-043). Dependabot's alerts stay
+  open until the Fosite bump closes them.

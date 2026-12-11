@@ -93,3 +93,12 @@ vulnerabilities.
   every image it builds, and the weekly `vulncheck` run scans the image of the latest release
   (`just scan-image`, Grype). A finding means the runtime base needs its current digest — or,
   if distroless has not published the fix yet, a few days' wait.
+- **A Go vulnerability without a fix is reviewed, not ignored.** The `vulncheck` run fails on
+  every vulnerability the code reaches, and on every one with a fix in a package the build
+  imports. A reachable one without a fix passes only with an entry in
+  `.github/vulncheck-accepted.json`: its ID and module, the F-number of the feature that
+  reviewed it, a reason checked against the code, and a re-check date about three months
+  ahead. Add an entry in a commit of its own, never just to turn a run green. The run fails
+  again when a fix appears (upgrade, then remove the entry), when the finding is no longer
+  reachable (remove the entry) or when the date has passed (review it again, then renew the
+  date or fix it). `just vulncheck` runs the same check locally (F-043).
