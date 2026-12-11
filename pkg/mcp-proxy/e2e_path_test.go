@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/proxy"
 )
 
 // rawGet sends a GET whose request target goes over the wire byte for byte —
@@ -72,4 +73,45 @@ func TestE2EAmbiguousPathsNeverReachUpstream(t *testing.T) {
 	health := gw.rawGet(t, "/healthz", "")
 	require.NoError(t, health.Body.Close())
 	require.Equal(t, http.StatusOK, health.StatusCode)
+}
+
+// TestE2EAllowlistLimitsUpstream drives PROXY_ALLOWED_PATHS through the
+// gateway's own wiring and the real transparent backend (SPEC §1.11): a path
+// outside the allowlist is a 404 even with a valid token, an ambiguous one
+// inside it still a 400, the allowed path reaches the upstream, and the
+// gateway's own routes stay reachable.
+func TestE2EAllowlistLimitsUpstream(t *testing.T) {
+	gw := newE2EGateway(t, e2eOpts{allowedPaths: []string{"/mcp"}})
+	token := gw.issueAccessToken(t, "allowlist")
+
+	outside := gw.proxyGet(t, "/v1/admin/delete", token)
+	require.NoError(t, outside.Body.Close())
+	require.Equal(t, http.StatusNotFound, outside.StatusCode)
+	ambiguous := gw.rawGet(t, "/mcp/../v1/admin/delete", token)
+	require.NoError(t, ambiguous.Body.Close())
+	require.Equal(t, http.StatusBadRequest, ambiguous.StatusCode)
+	hits, _, _ := gw.upstream.snapshot()
+	require.Zero(t, hits, "nothing outside the allowlist may reach the upstream")
+
+	inside := gw.proxyGet(t, "/mcp", token)
+	require.NoError(t, inside.Body.Close())
+	require.Equal(t, http.StatusOK, inside.StatusCode)
+	hits, _, path := gw.upstream.snapshot()
+	require.Equal(t, 1, hits)
+	require.Equal(t, "/mcp", path)
+
+	for _, route := range []string{"/healthz", proxy.OauthProtectedResourceEndpoint} {
+		resp := gw.get(t, route)
+		require.NoError(t, resp.Body.Close())
+		require.Equal(t, http.StatusOK, resp.StatusCode, route)
+	}
+}
+
+// TestE2EAllowlistRefusedAtStart confirms through the real wiring that an
+// unusable entry stops the start and the error names the setting and the
+// entry (SPEC §3.1).
+func TestE2EAllowlistRefusedAtStart(t *testing.T) {
+	_, err := startE2EGateway(t, e2eOpts{allowedPaths: []string{"/mcp", "/.idp"}})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), `PROXY_ALLOWED_PATHS entry "/.idp"`)
 }

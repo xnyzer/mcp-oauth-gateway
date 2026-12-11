@@ -78,30 +78,42 @@ setting's name (`PROXY_ALLOWED_PATHS`, as proposed). Settled in the specificatio
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given `PROXY_ALLOWED_PATHS=/mcp` and a valid token, when a client requests `/mcp`,
+- [x] AC-1 — Given `PROXY_ALLOWED_PATHS=/mcp` and a valid token, when a client requests `/mcp`,
   `/mcp/` or `/mcp/messages`, then the request reaches the upstream with its path unchanged;
   when it requests `/mcpx`, `/v1/admin/delete` or `/`, then the gateway answers `404`
-  `not_found` and the upstream receives nothing.
-- [ ] AC-2 — Given `PROXY_ALLOWED_PATHS=/mcp`, when a request outside the list carries no
+  `not_found` and the upstream receives nothing. — proof:
+  `TestProxyRouter_AllowlistLimitsForwardedPaths`, `TestE2EAllowlistLimitsUpstream`
+- [x] AC-2 — Given `PROXY_ALLOWED_PATHS=/mcp`, when a request outside the list carries no
   token or an invalid one, then the answer is `404` all the same; when a request inside the
-  list carries no token, then the answer is the `401` challenge of SPEC §1.11.2.
-- [ ] AC-3 — Given `PROXY_ALLOWED_PATHS` unset or empty, when a client with a valid token
+  list carries no token, then the answer is the `401` challenge of SPEC §1.11.2. — proof:
+  `TestProxyRouter_AllowlistLimitsForwardedPaths` (valid, invalid and no token outside; 401
+  challenge inside)
+- [x] AC-3 — Given `PROXY_ALLOWED_PATHS` unset or empty, when a client with a valid token
   requests a path outside the reserved namespaces and free of R2/R3 patterns, then it is
-  forwarded exactly as before this feature.
-- [ ] AC-4 — Given any configuration, with or without allowlist, when the request path matches
+  forwarded exactly as before this feature. — proof:
+  `TestProxyRouter_ForwardsOrdinaryPathsUnchanged`, `TestNewRootCommand_ProxyAllowedPaths`
+  (unset, empty)
+- [x] AC-4 — Given any configuration, with or without allowlist, when the request path matches
   R2 or R3 (every "refused" example above), then the gateway answers `400` with
   `{"error":"invalid_request"}` (RFC 6750 §3.1), with or without a token, and the upstream
-  receives nothing; the "not refused" examples are not answered `400`.
-- [ ] AC-5 — Given an allowlist that breaks R5 (`mcp`, `/`, `//`, `/mcp/../x`, `/mcp%2F`,
+  receives nothing; the "not refused" examples are not answered `400`. — proof:
+  `TestProxyRouter_RefusesAmbiguousPaths` (with and without allowlist), counter-examples in
+  `TestProxyRouter_ForwardsOrdinaryPathsUnchanged` and
+  `TestProxyRouter_AllowlistLimitsForwardedPaths`, `TestE2EAmbiguousPathsNeverReachUpstream`,
+  `TestE2EAllowlistLimitsUpstream`
+- [x] AC-5 — Given an allowlist that breaks R5 (`mcp`, `/`, `//`, `/mcp/../x`, `/mcp%2F`,
   `/mcp?x`, `/.idp`, `/.well-known/x`, `,`), when the gateway starts, then it refuses to start
   with an error naming `PROXY_ALLOWED_PATHS`; given `/mcp/, /sse`, then it starts and uses
-  `/mcp` and `/sse`.
-- [ ] AC-6 — Given `PROXY_ALLOWED_PATHS` or the flag `--proxy-allowed-paths`, when the gateway
-  starts, then the value reaches the proxy, the flag winning over the variable (SPEC §3).
-- [ ] AC-7 — Given the change, when SPEC (§0, §1.11, §3.1, SR-7), README (upstream section and
+  `/mcp` and `/sse`. — proof: `TestNewProxyRouter_ValidatesAllowedPaths`,
+  `TestNewRootCommand_RejectsEmptyProxyAllowedPaths`, `TestE2EAllowlistRefusedAtStart`
+- [x] AC-6 — Given `PROXY_ALLOWED_PATHS` or the flag `--proxy-allowed-paths`, when the gateway
+  starts, then the value reaches the proxy, the flag winning over the variable (SPEC §3). —
+  proof: `TestNewRootCommand_ProxyAllowedPaths`, `TestRun_PassesProxyAllowedPathsToProxyRouter`
+- [x] AC-7 — Given the change, when SPEC (§0, §1.11, §3.1, SR-7), README (upstream section and
   configuration reference), `.env.example`, `THREAT-MODEL.md` and `CHANGELOG.md` are read,
   then they describe R1–R5 and the new `400`; the changelog calls out the behaviour change for
-  existing deployments and credits pull request #31 without naming the contributor.
+  existing deployments and credits pull request #31 without naming the contributor. — proof:
+  independent review in `/step-done` of F-045a and F-045b; `just check`
 - [ ] AC-8 — Given the release, when it is published, then it is an immutable GitHub release
   with the multi-arch image on GHCR, the operator's instance runs it pinned by digest, and a
   live probe answers a dot-segment request with `400` (and, with an allowlist set there, a
@@ -281,3 +293,46 @@ the reserved-namespace check and reached the upstream unchanged. The independent
 that checking only the forwarded form let `/mcp%2F|x` through — Go rebuilds that path from the
 decoded form and forwards `/mcp/%7Cx`, so the upstream saw the checked segments, but R3 names
 the client's own form; the raw form is now checked as well, with a test.
+
+### F-045b — done 2026-12-11
+
+**Implemented:** `PROXY_ALLOWED_PATHS` (flag `--proxy-allowed-paths`) limits the proxied paths.
+The path guard in `pkg/proxy/path.go` gained its third stage after the ambiguous-path and
+reserved-namespace checks: with an allowlist, a decoded path that neither equals an entry nor
+lies below one on a segment boundary is answered `404`, before the token is looked at.
+`NewProxyRouter` validates the entries and stops the start with an error naming the setting and
+the entry; `main.go` refuses a value that names no entry, with the parser the OIDC allow-lists
+use, and the list travels through `pkg/mcp-proxy` (`Config.ProxyAllowedPaths`,
+`newProxySurface`) to the proxy. New tests: `TestProxyRouter_AllowlistLimitsForwardedPaths`,
+`TestProxyRouter_AllowlistComesBeforeStreamingCheck`, `TestNewProxyRouter_ValidatesAllowedPaths`,
+the ambiguous-path test also with an allowlist, `TestRun_PassesProxyAllowedPathsToProxyRouter`,
+`TestNewRootCommand_ProxyAllowedPaths` and `TestNewRootCommand_RejectsEmptyProxyAllowedPaths`,
+and end to end `TestE2EAllowlistLimitsUpstream` and `TestE2EAllowlistRefusedAtStart`; every
+assertion was seen red in a scratchpad copy. SPEC §0, §1.11, §3.1 and SR-7, README,
+`.env.example`, `THREAT-MODEL.md` and the changelog describe the allowlist; the README also
+explains the `400` of F-045a. EC-4 rests on the code alone: the guard reads the inbound path
+before the reverse proxy joins it onto the target, and the e2e harness has no target with a
+path of its own.
+
+**Decisions:** An entry containing `\` stops the start as well (R5 named `%`, `?`, `#`): a
+request with a backslash is always refused, so the entry could never match. The check is split
+by what each part knows — `main.go` catches a value without entries, the proxy checks each
+entry, as only it knows the reserved namespaces. An empty value means no allowlist; R5's "set
+but holds no entry" means a value such as `,`. On the user's word, the help text of
+`--http-streaming-only` was corrected along the way: it claimed a backend mode the flag never
+set and now says what it does, a `405` for GET-SSE requests.
+
+**Deviation from plan:** none.
+
+**Findings:** The independent review found five points, all fixed: SPEC §3.1 and the code
+comment gave a wrong reason for refusing `%`, `?` and `#` in entries (a percent-encoded request
+can match them; they are refused because they would not mean what they say); the §1.11
+rationale stated a MUST NOT that the default contradicts, and SR-7 claimed the upstream's own
+auth protects when no allowlist is set, although the gateway injects the upstream credential;
+the §1.11 heading and the README endpoint table still described every path as proxied; README
+and changelog called a value without entries "set but empty", although an empty value starts
+with no allowlist; and the counter-examples of AC-4 were not tested with an allowlist set.
+The commit hook's privacy lint flagged a pre-existing loopback test value in
+`TestIsLoopbackHost`, an address of `127.0.0.0/8` outside its allowlist: the file was committed
+for the first time since the lint arrived. It is now `127.0.0.0`, a loopback address the lint
+already allows, still other than `127.0.0.1`; the case was seen red.

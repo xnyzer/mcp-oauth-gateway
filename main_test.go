@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -270,5 +271,73 @@ func TestNewRootCommand_PassesOIDCAllowListsOn(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got.OIDCAllowedAttributesGlob, map[string][]string{"/groups": {"team-*"}}) {
 		t.Errorf("attributes glob: got %v", got.OIDCAllowedAttributesGlob)
+	}
+}
+
+// TestNewRootCommand_ProxyAllowedPaths covers the way PROXY_ALLOWED_PATHS
+// comes in (SPEC §3, §1.11): unset or empty means no allowlist, the variable
+// is read with blank entries dropped, and the flag wins over the variable.
+func TestNewRootCommand_ProxyAllowedPaths(t *testing.T) {
+	testCases := []struct {
+		name  string
+		unset bool
+		env   string
+		args  []string
+		want  []string
+	}{
+		{name: "unset", unset: true, want: nil},
+		{name: "empty", env: "", want: nil},
+		{name: "from env", env: "/mcp, /sse,", want: []string{"/mcp", "/sse"}},
+		{name: "flag wins", env: "/env", args: []string{"--proxy-allowed-paths", "/flag"}, want: []string{"/flag"}},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("PROXY_ALLOWED_PATHS", tc.env)
+			if tc.unset {
+				if err := os.Unsetenv("PROXY_ALLOWED_PATHS"); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			var got []string
+			cmd := newRootCommand(proxyRunnerFunc(func(cfg mcpproxy.Config) error {
+				got = cfg.ProxyAllowedPaths
+				return nil
+			}))
+			cmd.SetArgs(append(tc.args, "http://backend"))
+			if err := cmd.Execute(); err != nil {
+				t.Fatalf("expected command to succeed, got error: %v", err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestNewRootCommand_RejectsEmptyProxyAllowedPaths: a value that is not empty
+// but names no path stops the start instead of meaning "no allowlist" (SPEC
+// §3.1).
+func TestNewRootCommand_RejectsEmptyProxyAllowedPaths(t *testing.T) {
+	for _, value := range []string{",", " , "} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("PROXY_ALLOWED_PATHS", value)
+
+			started := false
+			cmd := newRootCommand(proxyRunnerFunc(func(mcpproxy.Config) error {
+				started = true
+				return nil
+			}))
+			cmd.SetArgs([]string{"http://backend"})
+			cmd.SilenceErrors = true
+
+			err := cmd.Execute()
+			if err == nil || started {
+				t.Fatalf("the gateway must not start with PROXY_ALLOWED_PATHS=%q (err: %v)", value, err)
+			}
+			if !strings.HasPrefix(err.Error(), "PROXY_ALLOWED_PATHS ") {
+				t.Errorf("error %q does not name the setting", err)
+			}
+		})
 	}
 }

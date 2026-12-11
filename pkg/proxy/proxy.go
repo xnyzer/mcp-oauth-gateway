@@ -33,6 +33,11 @@ type Config struct {
 	ProxyHeaders http.Header
 	// HTTPStreamingOnly rejects GET-SSE requests with 405 (SPEC §1.11.3).
 	HTTPStreamingOnly bool
+	// AllowedPathPrefixes is PROXY_ALLOWED_PATHS: when set, only these paths
+	// and the paths below them are forwarded, matched on segment boundaries
+	// (SPEC §1.11). Empty forwards every non-reserved path. NewProxyRouter
+	// validates and normalises the entries (SPEC §3.1).
+	AllowedPathPrefixes []string
 	// ForwardAuthorizationHeader forwards the validated client bearer upstream.
 	ForwardAuthorizationHeader bool
 	HeaderMapping              map[string]string
@@ -57,6 +62,11 @@ func NewProxyRouter(cfg Config) (*ProxyRouter, error) {
 	// Defensive re-normalization (SPEC §0): iss/aud comparison and the PRM
 	// document must always use the no-trailing-slash issuer form.
 	cfg.ExternalURL = strings.TrimSuffix(cfg.ExternalURL, "/")
+	allowed, err := normalizeAllowedPaths(cfg.AllowedPathPrefixes)
+	if err != nil {
+		return nil, err
+	}
+	cfg.AllowedPathPrefixes = allowed
 	return &ProxyRouter{cfg: cfg}, nil
 }
 
@@ -111,7 +121,7 @@ func (p *ProxyRouter) abortUnauthorized(c *gin.Context, errorCode string, descri
 // token, streaming mode, then the request goes upstream with the configured
 // headers.
 func (p *ProxyRouter) handleProxy(c *gin.Context) {
-	if rejectPath(c) {
+	if p.rejectPath(c) {
 		return
 	}
 	claims, ok := p.authenticate(c)

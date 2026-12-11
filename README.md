@@ -191,6 +191,17 @@ The upstream target is the container command (a positional argument, not an env 
 - **Bearer-protected upstream:** set `PROXY_BEARER_TOKEN` — the gateway injects it toward
   the upstream; connecting clients never see it.
 - **Unauthenticated upstream:** just omit `PROXY_BEARER_TOKEN`.
+- **Limit what a token unlocks:** by default every non-reserved path is forwarded, so an
+  authorized client reaches *everything* the upstream serves — an MCP server that also exposes
+  a REST or admin API next to `/mcp` hands that API to every connected client, with the
+  injected credential attached. Set `PROXY_ALLOWED_PATHS` to the path prefixes clients need
+  (`/mcp`, or `/mcp/tenant-a` for one tenant of a multi-tenant upstream); the gateway answers
+  `404` outside them, token or not. Prefixes match whole path segments (`/mcp` covers
+  `/mcp/...` but not `/mcpx`) and are compared with the *inbound* path.
+- **Paths the gateway refuses:** a path with a `.` or `..` segment (also percent-encoded) or an
+  encoded `/` or `\` (`%2F`, `%5C`) is answered `400` and never forwarded, with or without
+  `PROXY_ALLOWED_PATHS` — the upstream could read it differently from the gateway's checks.
+  MCP clients never send such paths.
 - **Path gotcha:** the gateway joins the *inbound* path onto the target. If your upstream
   serves MCP on the same path clients use (e.g. both `/mcp`), configure the target
   **host-only** (`http://mcp-upstream:3000`), otherwise the path doubles (`/mcp/mcp`).
@@ -302,6 +313,7 @@ authorization decision.
 | `HEADER_MAPPING` / `HEADER_MAPPING_BASE` | — / `/userinfo` | Claim→header mapping toward the upstream. |
 | `TRUSTED_PROXIES` | — | IPs/CIDRs allowed to set `X-Forwarded-*` (bare IPs are normalised to `/32`·`/128`). Empty = none trusted. |
 | `HTTP_STREAMING_ONLY` | `false` | Reject GET-SSE with 405 (streamable-HTTP-only upstreams). |
+| `PROXY_ALLOWED_PATHS` | — | Path prefixes that may be proxied, `P1,P2` (whole segments: `/mcp` covers `/mcp/...`); anything else is `404`. Empty = every non-reserved path. Each entry is a plain absolute path; `/` alone, an entry in `/.idp`, `/.auth` or `/.well-known`, or a value that names no entry (`,`) stops the start. |
 
 ### Tokens, clients & keys
 
@@ -388,7 +400,7 @@ The narrowing is yours to make, deployment by deployment.
 | `/.idp/auth` · `/.idp/token` · `/.idp/register` · `/.idp/revoke` · `/.idp/introspect` | OAuth endpoints. |
 | `/.auth/login` · `/.auth/settings` | Operator login, passkey/settings UI, and the connected-clients list with its revoke actions. |
 | `/healthz` | Liveness (public). |
-| everything else | Proxied to the upstream — **bearer required, fail-closed**. |
+| everything else | Proxied to the upstream — **bearer required, fail-closed**; with `PROXY_ALLOWED_PATHS` set only the listed paths (`404` otherwise), and a path with a dot segment or an encoded separator is `400`. |
 
 ## Security
 

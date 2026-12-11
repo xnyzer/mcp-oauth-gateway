@@ -120,6 +120,7 @@ type e2eOpts struct {
 	cimd          idp.CIMDResolver
 	registerLimit string // e.g. "1/m"; empty disables
 	tokenLimit    string
+	allowedPaths  []string    // PROXY_ALLOWED_PATHS; empty forwards every path
 	externalURL   string      // defaults to e2eIssuer
 	logger        *zap.Logger // defaults to a no-op logger; set one to observe auth events
 }
@@ -169,6 +170,7 @@ func startE2EGateway(t *testing.T, opts e2eOpts) (*e2eGateway, error) {
 		// upstream sees the path the client asked for (SPEC §3.1).
 		ProxyTargets:      []string{upstreamServer.URL},
 		ProxyBearerToken:  upstreamSecret,
+		ProxyAllowedPaths: opts.allowedPaths,
 		HeaderMappingBase: "/userinfo",
 		// On, as it is in production: these tests send no Origin header, and an
 		// absent one passes by design (SPEC §0).

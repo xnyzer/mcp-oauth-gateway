@@ -64,8 +64,11 @@ type Config struct {
 	ForwardAuthorizationHeader bool
 	ProxyTargets               []string
 	HTTPStreamingOnly          bool
-	HeaderMapping              map[string]string
-	HeaderMappingBase          string
+	// ProxyAllowedPaths is PROXY_ALLOWED_PATHS: the path prefixes that may be
+	// forwarded upstream (SPEC §1.11). Empty forwards every non-reserved path.
+	ProxyAllowedPaths []string
+	HeaderMapping     map[string]string
+	HeaderMappingBase string
 
 	// OriginCheckEnabled rejects a request whose Origin header names a
 	// foreign origin (SR-9, on by default in main.go). A request without an

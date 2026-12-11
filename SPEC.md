@@ -54,14 +54,16 @@ sit beside it and are equally binding: `CODING-STANDARDS.md` (how the code is wr
 | 1.8 | `GET /.well-known/jwks.json` | JWKS | 7517 | FR-7 |
 | 1.9 | `POST /.idp/revoke` | Token revocation | 7009 | FR-9 |
 | 1.10 | `POST /.idp/introspect` | Token introspection | 7662 | FR-9 |
-| 1.11 | `ANY <any non-public path>` | Authenticated proxy to upstream | 6750 | FR-6/8 |
+| 1.11 | `ANY <non-public path; inside PROXY_ALLOWED_PATHS when set>` | Authenticated proxy to upstream | 6750 | FR-6/8 |
 | 1.12 | `/.auth/login`, `/.auth/logout`, `/.auth/oidc*` | Operator login (password / passkey / optional OIDC) | — | FR-4 |
 | 1.13 | `GET /healthz` | Health | — | GR-4 |
 
 **Public (unauthenticated) paths** are exactly: the three `/.well-known/*` documents,
 `/.idp/auth`, `/.idp/auth/:ar_id`, `/.idp/token`, `/.idp/register`, `/.idp/revoke`,
 `/.idp/introspect`, `/.auth/*`, and `/healthz`. Every other path is the protected proxy
-surface (§1.11). This list is normative for SR-7/SR-10 (minimal public surface).
+surface (§1.11) — with `PROXY_ALLOWED_PATHS` set, only the paths inside that allowlist; any
+other path is answered `404` and never proxied upstream. This list is normative for
+SR-7/SR-10 (minimal public surface).
 The `/.idp/`, `/.auth/`, and `/.well-known/` namespaces are **reserved**: unmatched paths
 inside them (e.g. config-disabled endpoints) return `404` and are **never proxied upstream** —
 a disabled endpoint MUST NOT fall through to the proxy.
@@ -332,11 +334,21 @@ introspection MUST be rejected — no token oracle). Response `200`:
 `{"active": false}` or `{"active": true, iss, sub, aud, exp, iat, client_id, scope, ...}`.
 **Rate limit:** per IP at `RATE_LIMIT_TOKEN`, in a bucket of its own (§3).
 
-### 1.11 Protected proxy surface (every non-public path)
+### 1.11 Protected proxy surface (non-public paths)
 
 FR-6/FR-8/SR-3/SR-7. All requests to paths outside the §0 public list. **The path is checked
 first**, before any token is looked at: an ambiguous path (§0) is answered `400`
-`invalid_request`, a path inside a reserved namespace `404`; neither reaches the upstream.
+`invalid_request`, a path inside a reserved namespace `404`, and — with `PROXY_ALLOWED_PATHS`
+set — a path outside the allowlist `404` as well; none of them reaches the upstream.
+
+**Allowlist (`PROXY_ALLOWED_PATHS`, optional):** a path is forwarded only when it equals an
+entry or lies below it on a segment boundary — `/mcp` covers `/mcp`, `/mcp/` and `/mcp/…`, not
+`/mcpx`. The comparison is on the decoded path, byte for byte (case-sensitive), and on the
+inbound path, before it is joined onto the upstream target. Unset or empty keeps the default:
+every non-reserved path is forwarded. Rationale: with the allowlist in place, the injected
+credential (§1.11.4) is no longer a key to everything the upstream serves next to its MCP path
+(FR-6, SR-7). The entries are validated at startup (§3.1).
+
 Then:
 
 1. **Bearer required:** `Authorization: Bearer <jwt>`. Validation: JWS signature against the
@@ -625,6 +637,16 @@ second source of truth; this section states only what is **normative** about the
 - Exactly **one** upstream target is configured, as a positional argument: an `http(s)://` URL
   or a stdio command. The upstream credential to inject is configured alongside it and never
   reaches the client (FR-6, §1.11.4).
+- **`PROXY_ALLOWED_PATHS`** is a comma-separated list of path prefixes (§1.11); surrounding
+  spaces and trailing slashes are dropped. Every entry MUST be a plain absolute path: without
+  `\` and without a `.` or `..` segment — a request with either is always refused (§0), so
+  such an entry could never match — and without `%`, `?` or `#`, which in an entry compared
+  with the decoded path would not mean what they usually do (an escape, a query, a fragment)
+  and could only match a request that percent-encodes them. An entry MUST NOT be `/` alone (it
+  would spell out "everything", which is what leaving the setting unset already means) and
+  MUST NOT lie inside a reserved namespace (§0). Any of these MUST stop the start, naming the
+  setting and the entry. An empty value means no allowlist; a value that names no entry, such
+  as `,`, MUST stop the start as well.
 
 ### 3.2 Protocol, abuse-protection and key options
 
@@ -755,7 +777,10 @@ gateway deliberately is *not* is stated in `README.md` ("Why").
   registrations, and a cap on stored clients.
 - **SR-6 Brute-force protection** on login (rate-limit/lockout; generic errors, no enumeration).
 - **SR-7 Defense-in-depth.** Keep upstream auth (e.g. its bearer) in place; expose only `/mcp`
-  plus OAuth/discovery endpoints.
+  plus OAuth/discovery endpoints. The gateway enforces the second half once the operator lists
+  the MCP path in `PROXY_ALLOWED_PATHS` (§1.11). Unset, it forwards every non-reserved path
+  with the injected credential, so every client that completed the OAuth flow reaches
+  everything the upstream serves; the upstream's own auth does not stop it.
 - **SR-8 No secrets in logs** (redact tokens/codes/keys). Auth events emitted as structured
   fields for alerting (`login_ok`, `login_fail`, `token_issued`, `register`).
 - **SR-9 Tight CORS/headers;** `Cache-Control: no-store` on token responses; HSTS when serving TLS.

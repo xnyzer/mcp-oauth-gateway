@@ -7,6 +7,20 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
 
 ## [Unreleased]
 
+### Added
+
+- **`PROXY_ALLOWED_PATHS` — limit what an access token unlocks.** By default every non-reserved
+  path is forwarded, so a connected client reaches everything the upstream serves, with the
+  injected credential attached: an upstream that exposes a REST or admin API next to `/mcp`
+  hands that API to every client that completed the OAuth flow. The new setting (flag
+  `--proxy-allowed-paths`) lists the path prefixes clients may use — `/mcp`, or `/mcp/tenant-a`
+  on a multi-tenant upstream; anything else is `404` before the token is looked at, like a
+  reserved namespace. Prefixes match whole segments. An entry that is not a plain absolute
+  path, `/` alone, an entry in a reserved namespace or a value that names no entry (`,`) stops
+  the start.
+  **Config change, opt-in; no migration** — unset, nothing changes. Proposed, with its first
+  implementation, in pull request #31. SPEC §1.11, §3.1.
+
 ### Security
 
 - **Paths with dot segments or encoded separators are refused.** The gateway forwards a path as

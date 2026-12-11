@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,8 +26,9 @@ import (
 var reservedPrefixes = []string{"/.idp/", "/.auth/", "/.well-known/"}
 
 // rejectPath answers a request whose path must not reach the upstream and
-// reports whether it did. It runs ahead of the token check (SPEC §1.11).
-func rejectPath(c *gin.Context) bool {
+// reports whether it did. It runs ahead of the token check, in the order of
+// SPEC §1.11: ambiguous path, reserved namespace, allowlist.
+func (p *ProxyRouter) rejectPath(c *gin.Context) bool {
 	if isAmbiguousPath(c.Request.URL) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 			"error":             "invalid_request",
@@ -34,9 +36,25 @@ func rejectPath(c *gin.Context) bool {
 		})
 		return true
 	}
-	if isReservedPath(c.Request.URL.Path) {
+	if isReservedPath(c.Request.URL.Path) || !p.isPathAllowed(c.Request.URL.Path) {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not_found"})
 		return true
+	}
+	return false
+}
+
+// isPathAllowed reports whether the decoded path equals an allowlist entry or
+// lies below one, on a segment boundary: "/mcp" covers "/mcp" and "/mcp/x",
+// not "/mcpx". Without an allowlist every path is allowed. The decoded path
+// has the segments the upstream receives, as isAmbiguousPath ran first.
+func (p *ProxyRouter) isPathAllowed(decodedPath string) bool {
+	if len(p.cfg.AllowedPathPrefixes) == 0 {
+		return true
+	}
+	for _, prefix := range p.cfg.AllowedPathPrefixes {
+		if decodedPath == prefix || strings.HasPrefix(decodedPath, prefix+"/") {
+			return true
+		}
 	}
 	return false
 }
@@ -85,4 +103,47 @@ func isReservedPath(decodedPath string) bool {
 		}
 	}
 	return false
+}
+
+// -- Allowlist entries (SPEC §3.1) --------------------------------------------
+
+// normalizeAllowedPaths validates the PROXY_ALLOWED_PATHS entries and returns
+// them without surrounding spaces and trailing slashes. One entry that cannot
+// be used stops the start (fail-fast): dropping it would leave the operator
+// with a different allowlist than the one written down.
+func normalizeAllowedPaths(entries []string) ([]string, error) {
+	normalized := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		prefix, err := normalizeAllowedPath(entry)
+		if err != nil {
+			return nil, err
+		}
+		normalized = append(normalized, prefix)
+	}
+	return normalized, nil
+}
+
+// normalizeAllowedPath checks one entry. It must be a plain absolute path: a
+// request with "\" or a dot segment is always refused, so such an entry would
+// never match; "%", "?" and "#" would not mean what they usually do in an
+// entry compared with the decoded path, and could only match a request that
+// percent-encodes them. An entry inside a reserved namespace is never
+// forwarded, and "/" alone would allow everything, which is what leaving the
+// setting unset means.
+func normalizeAllowedPath(entry string) (string, error) {
+	trimmed := strings.TrimSpace(entry)
+	switch {
+	case !strings.HasPrefix(trimmed, "/"):
+		return "", fmt.Errorf("PROXY_ALLOWED_PATHS entry %q must start with /", entry)
+	case strings.ContainsAny(trimmed, `%?#\`) || hasDotSegment(trimmed):
+		return "", fmt.Errorf(`PROXY_ALLOWED_PATHS entry %q must be a plain path: no "%%", "?", "#", "\", "." or ".." segment`, entry)
+	}
+	prefix := strings.TrimRight(trimmed, "/")
+	switch {
+	case prefix == "":
+		return "", fmt.Errorf("PROXY_ALLOWED_PATHS entry %q would allow every path; leave the setting unset for that", entry)
+	case isReservedPath(prefix + "/"):
+		return "", fmt.Errorf("PROXY_ALLOWED_PATHS entry %q lies in a namespace the gateway reserves (/.idp, /.auth, /.well-known)", entry)
+	}
+	return prefix, nil
 }
