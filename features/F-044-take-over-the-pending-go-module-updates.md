@@ -53,12 +53,17 @@ x/arch change nothing on the gateway's path. Details in the Specification.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the head of the go-modules group pull request at build time (#42: mcp-go
+- [x] AC-1 — Given the head of the go-modules group pull request at build time (#42: mcp-go
   1.7.0 → 1.8.0, bbolt 1.5.0 → 1.5.1, x/arch 0.33.0 → 0.34.0 when specified), when its updates
   are taken over on `main` as a commit of our own, then `go.mod` and `go.sum` carry exactly the
   module versions of that head, `go mod tidy` changes nothing, `just check` and `just vulncheck`
   are green — the latter with only the reviewed go-jose findings — and after the push CI is
-  green and #42 is closed without being merged.
+  green and #42 is closed without being merged. — proof: `go.mod` and `go.sum` identical to the
+  head of #42 (`4d58dec`) and a second `go mod tidy` without change; `just check` green; `just
+  vulncheck` with 0 problems, only GO-2026-6810, -6812 and -6813 accepted; on the push of
+  `79bcb0c` CI (check, image-build, workflow-lint), CodeQL and vulncheck green; Dependabot closed
+  #42 at 17:14:54 UTC on 2026-12-11 without merging it ("Looks like these dependencies are
+  updatable in another way")
 - [x] AC-2 — Given the stdio backend's handler, when a client sends a request of a pre-2026-07-28
   protocol without a session ID, then the gateway serves it and does not answer `400` — the
   stateless mode that keeps mcp-go 1.8.0's session rules away from the gateway. With
@@ -76,11 +81,18 @@ x/arch change nothing on the gateway's path. Details in the Specification.
   Params" — and that there is nothing to do besides upgrading. — proof: `CHANGELOG.md`
   `[Unreleased]`, Changed, read against the criterion; that the error names the versions the
   gateway speaks was checked in mcp-go 1.8.0's source
-- [ ] AC-4 — Given the release commit with the section `[0.5.3]` in `CHANGELOG.md`, when the
+- [x] AC-4 — Given the release commit with the section `[0.5.3]` in `CHANGELOG.md`, when the
   annotated tag `v0.5.3` is pushed, then the release workflow runs green — its changelog check
   before the build —, GHCR carries `0.5.3` and `0.5` for linux/amd64 and linux/arm64, the
   GitHub release `v0.5.3` is the latest and reads `immutable: true`, and `gh release verify
   v0.5.3` passes. This release also proves F-039's AC-4 and the live half of its AC-5.
+  — proof: the release workflow on `v0.5.3` green, its step "release notes from CHANGELOG"
+  right after the runtime-base check and before QEMU, Buildx, the GHCR login and the build;
+  GHCR `0.5.3` and `0.5` are both
+  `sha256:026cbfa20ac9b9cbc3dd7391ca27c5f18e491ade976a9d0affd2fd63fb581a8d`, for linux/amd64 and
+  linux/arm64; the release `v0.5.3` is the latest, reads `immutable: true` and carries the
+  changelog section as `just release-notes 0.5.3` prints it; `gh release verify v0.5.3` passes,
+  for `v0.5.2` it fails (2026-12-11)
 - [ ] AC-5 — Given the operator's own deployment, when 0.5.3 is deployed with the routine in the
   private deployment notes, then its compose file names `0.5.3` with the digest GHCR serves for
   it — read on the workstation, not on the host —, the container runs that digest, reports
@@ -251,5 +263,26 @@ the push and #42 closed — is booked with F-044b.
   only with that assertion taken out does it reach the refused follow-up request. The
   independent review held that the 400 was never seen red; rejected, as the second sample had
   shown it, and repeated with the final test — the evidence is now recorded here.
+
+**Findings:** None.
+
+### F-044b — done 2026-12-11
+
+**Implemented:** Release 0.5.3, step by step along `CONTRIBUTING.md`, Releases: the runtime base
+was current; `CHANGELOG.md` `[Unreleased]` became `[0.5.3] — 2026-12-11` with an introduction
+for operators, and `CLAUDE.md` names v0.5.3 as public; `just release-notes 0.5.3` printed the
+text the release carries, and `just check` was green. The release commit `8886118` and the
+annotated tag `v0.5.3` went to GitHub; the release workflow checked the changelog before it built
+anything, pushed the multi-arch image to GHCR and published the release, which GitHub made
+immutable and attests. With it AC-1 is complete as well: CI was green on the takeover, and
+Dependabot closed #42 itself.
+
+**Decisions:**
+- The release commit came before this booking, on the operator's word: the workflow reads the
+  changelog section from the tagged commit, so it had to be on `main` before the tag; the
+  booking follows in a commit of its own.
+
+**Deviation from plan:** None — the written release steps matched; the docs needed no
+correction.
 
 **Findings:** None.
