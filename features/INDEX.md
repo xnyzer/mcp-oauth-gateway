@@ -42,15 +42,14 @@ with its reasons.
 
 ## Recommended order
 
-_As of 2026-12-10._
+_As of 2026-12-11._
 
-1. [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) — a reachable x/net advisory lets anyone burn CPU where built-in ACME is on; ships as a patch release.
-2. [F-043](F-043-accept-reviewed-vulnerability-findings.md) — vulncheck is red on known go-jose findings without a fix and so stops warning about new ones.
-3. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags can be force-pushed, moved or deleted, and releases are not immutable.
-4. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
-5. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-6. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
-7. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+1. [F-043](F-043-accept-reviewed-vulnerability-findings.md) — vulncheck is red on known go-jose findings without a fix and so stops warning about new ones.
+2. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags can be force-pushed, moved or deleted, and releases are not immutable.
+3. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
+4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+5. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
+6. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -64,13 +63,13 @@ _As of 2026-12-10._
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
-| [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) | Close the x/net IDNA advisory with a patch release | IN-PROGRESS |  |
 | [F-043](F-043-accept-reviewed-vulnerability-findings.md) | Accept reviewed vulnerability findings without a fix in vulncheck | BACKLOG |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-042](F-042-close-the-x-net-idna-advisory-with-a-patch.md) | Close the x/net IDNA advisory with a patch release | DONE | 2026-12-11 |
 | [F-038](F-038-check-that-the-three-go-pins-name-the-same.md) | Read the Go release from go.mod and check every pin against it | DONE | 2026-12-10 |
 | [F-040](F-040-take-over-pending-dependabot-updates-and.md) | Take over pending Dependabot updates and name the scanned image | DONE | 2026-12-10 |
 | [F-032](F-032-harden-the-repository-and-the-supply.md) | Harden the repository and the supply chain | DONE | 2026-12-09 |

@@ -2,10 +2,10 @@
 id: F-042
 title: Close the x/net IDNA advisory with a patch release
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-10
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -50,12 +50,16 @@ deployment under Decisions.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the tree after F-042a, when govulncheck runs under the toolchain `go.mod`
+- [x] AC-1 — Given the tree after F-042a, when govulncheck runs under the toolchain `go.mod`
   names — locally and in the `vulncheck` workflow on `main` — then it reports neither
   GO-2026-7051 nor GO-2026-7052 at any level (not reachable, not in an imported package, not in
   a required module), and the only findings left are the go-jose v3 advisories F-043 handles.
   Under the tree before (x/net v0.63.0) the same scan reports GO-2026-7051 as reachable and
-  GO-2026-7052 in an imported package.
+  GO-2026-7052 in an imported package. — proof: govulncheck v1.11.0 under go1.27.5 locally
+  (F-042a) and the `govulncheck` job of `vulncheck` on `main` at the release commit `28a0788`
+  (go1.27.5 linux/amd64) report only go-jose v3 — GO-2026-6810, -6812 and -6813 reachable, one
+  more in an imported package — and neither x/net ID; the counter-scan of the tree before
+  reported GO-2026-7051 reachable and GO-2026-7052 in an imported package (2026-12-11)
 - [x] AC-2 — Given the module change, when `just check` runs, then it is green with the tests
   unchanged; `go.mod` moves `golang.org/x/net` to v0.65.0 and only what that release requires
   along (`golang.org/x/crypto` v0.61.0, `golang.org/x/text` v0.45.0); no module is added or
@@ -63,20 +67,31 @@ deployment under Decisions.
   go1.27.5 with the tests unchanged; `go mod tidy -diff` empty; the `go.mod` diff shows exactly
   the three lines; a local build lists x/net v0.65.0, x/crypto v0.61.0 and x/text v0.45.0
   (2026-12-11)
-- [ ] AC-3 — Given the release commit, when `CHANGELOG.md` `[0.5.2]` and `SECURITY.md` are read,
+- [x] AC-3 — Given the release commit, when `CHANGELOG.md` `[0.5.2]` and `SECURITY.md` are read,
   then the changelog names GO-2026-7051 with its CVE, says who is affected — built-in ACME:
   `TLS_HOST` set, or an https `EXTERNAL_URL` without `NO_AUTO_TLS` — and who is not — behind a
   reverse proxy, with an own certificate, plain HTTP — and that upgrading is all it takes; and
   `SECURITY.md` says that a fix for a vulnerability in a dependency is announced in the release
   notes, while one in the gateway's own code is also published as a security advisory.
-- [ ] AC-4 — Given the tag `v0.5.2`, when the release workflow finishes, then GHCR carries
+  — proof: `CHANGELOG.md` `[0.5.2] — 2026-12-11` with the GO-2026-7051 entry (CVE, who is
+  affected and who is not, upgrading is all it takes) and the announcement sentence of
+  `SECURITY.md`, read against the criterion
+- [x] AC-4 — Given the tag `v0.5.2`, when the release workflow finishes, then GHCR carries
   `0.5.2` and `0.5` for linux/amd64 and linux/arm64, pointing at the same index; the GitHub
   release shows the `[0.5.2]` section; and the binary in the published image lists
-  `golang.org/x/net` v0.65.0, go1.27.5 and module version `v0.5.2` in its build info.
-- [ ] AC-5 — Given the deployment switched to 0.5.2, when the scripted probes of
+  `golang.org/x/net` v0.65.0, go1.27.5 and module version `v0.5.2` in its build info. — proof:
+  the release run for `v0.5.2` is green; `0.5.2` and `0.5` point at the same index
+  (`sha256:3667b77a…`) with linux/amd64 and linux/arm64; the release `v0.5.2` is published and
+  latest, its text the CHANGELOG section; both published binaries report go1.27.5, module
+  `v0.5.2`, x/net v0.65.0 and the release commit as `vcs.revision`
+- [x] AC-5 — Given the deployment switched to 0.5.2, when the scripted probes of
   `docs/VERIFICATION.md` §4 run against the public URL, then they pass as under 0.5.1, the
   settings page shows 0.5.2, and Claude stays connected without a new authorization, because
-  the signing key carries over.
+  the signing key carries over. — proof: after the switch the container is healthy and reports
+  v0.5.2; healthz and discovery `200` (PRM resource = issuer, `S256` only, `iss` parameter on),
+  `POST /mcp` without a token `401` with `WWW-Authenticate`, the client-assertion probe `401`;
+  the operator saw 0.5.2 on the settings page after logging in, and a Claude tool call worked
+  without a new authorization. The rate-limit probe of §4 was not run live
 
 ### Edge cases
 
@@ -234,3 +249,28 @@ the three module versions in its build info.
 **Deviation from plan:** none.
 
 **Findings:** none.
+
+### F-042b — done 2026-12-11
+
+**Implemented:** Release 0.5.2. The release commit turns `[Unreleased]` into
+`[0.5.2] — 2026-12-11` with an introduction — a security release for deployments with
+built-in ACME, nothing to do besides upgrading; deployments behind a reverse proxy are not
+affected but should upgrade, as only the latest release is supported. `main` was pushed with
+CI and CodeQL green and `vulncheck` red on go-jose only (F-043); the runtime base was current;
+the annotated tag `v0.5.2` was pushed, and the release workflow — the first run through the
+changes of F-032 — published the image and the GitHub release. The deployment followed the
+lean routine: compose file and data backed up, the tag moved, healthy; then the §4 probes, and
+the operator's check of the settings page and a Claude tool call. `CLAUDE.md` states 0.5.2 as
+public and deployed.
+
+**Decisions:** The operator chose the lean routine over switching on the password login as a
+fallback, because no compiled package on the login path changes in 0.5.2 (go-webauthn does not
+move, and x/crypto changes none of the packages the gateway uses). The rate-limit probe of §4
+was not run live, as in F-036c: it would send more than 60 requests to the production gateway.
+
+**Deviation from plan:** The release commit was made before step-done, on the user's explicit
+approval, because the tag must point at the CHANGELOG section the release workflow reads (as
+in F-036c).
+
+**Findings:** Taking over Dependabot PR #42 (mcp-go 1.8.0, bbolt 1.5.1, x/arch 0.34.0) has no
+F-number yet → `/coding-kit:add-feature`, approval of its own.
