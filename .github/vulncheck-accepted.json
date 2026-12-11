@@ -1,0 +1,23 @@
+[
+  {
+    "id": "GO-2026-6810",
+    "module": "github.com/go-jose/go-jose/v3",
+    "feature": "F-037",
+    "reason": "A crafted RSA key in a JWK costs excessive CPU. Fosite parses tokens with go-jose v3, but only tokens whose signature golang-jwt has verified against the gateway's own keys, so no header a stranger wrote reaches it; client assertions are refused before parsing.",
+    "recheck": "2027-03-11"
+  },
+  {
+    "id": "GO-2026-6812",
+    "module": "github.com/go-jose/go-jose/v3",
+    "feature": "F-037",
+    "reason": "Deeply nested JSON exhausts the stack. go-jose's JSON code reads only tokens whose signature golang-jwt has verified, and writes only claims the gateway builds: its own values and, after an OIDC login, the userinfo of the provider the operator configured, filtered to the configured fields.",
+    "recheck": "2027-03-11"
+  },
+  {
+    "id": "GO-2026-6813",
+    "module": "github.com/go-jose/go-jose/v3",
+    "feature": "F-037",
+    "reason": "Combines GO-2026-6811 and GO-2026-6812: nested JSON is kept away as for GO-2026-6812, and the CBC-HMAC panic needs JWE decryption, which the gateway never does.",
+    "recheck": "2027-03-11"
+  }
+]

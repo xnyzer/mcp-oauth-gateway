@@ -76,3 +76,18 @@ scan-image $image $platform="linux/amd64":
 # Fail when the runtime base image is not the registry's current digest for its tag
 check-runtime-base:
     sh scripts/check-runtime-base.sh
+
+# The vulncheck workflow's govulncheck job, locally (F-043): govulncheck, built with the
+# Go release go.mod names, then the check of its findings against the reviewed list.
+# Needs the network, so it is not part of `check`. Not a mise tool: mise builds a go:
+# tool once, with the Go present at install, and a govulncheck built with an older Go
+# cannot load the tree. The workflow's action installs the latest govulncheck; raise
+# the pin here when a new release comes out.
+# Scan the Go code for known vulnerabilities; fail on any that is not fixed or reviewed
+vulncheck:
+    #!/bin/sh
+    set -eu
+    out=$(mktemp)
+    trap 'rm -f "$out"' EXIT
+    go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -format json ./... > "$out"
+    go run ./tools/vulncheck "$out" .github/vulncheck-accepted.json
