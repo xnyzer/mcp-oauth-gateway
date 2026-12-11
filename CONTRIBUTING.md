@@ -34,7 +34,7 @@ This repository's history may be public. Commit emails must use the GitHub norep
 
 Do not use a private or corporate email address. If a real email slips into history, it
 has to be scrubbed with `git filter-repo` and force-pushed — preventing is far cheaper
-than cleaning.
+than cleaning, and the force-push needs the `main` ruleset switched off (see Releases).
 
 ## Commit messages
 
@@ -102,3 +102,49 @@ vulnerabilities.
   again when a fix appears (upgrade, then remove the entry), when the finding is no longer
   reachable (remove the entry) or when the date has passed (review it again, then renew the
   date or fix it). `just vulncheck` runs the same check locally (F-043).
+
+## Releases
+
+A release is an annotated SemVer tag `vX.Y.Z` on `main`, set by the maintainer. The release
+workflow builds the multi-arch image, pushes it to GHCR as `X.Y.Z` and `X.Y`, and publishes the
+GitHub release with the version's changelog section as its text.
+
+1. **Changelog:** `[Unreleased]` in `CHANGELOG.md` becomes `## [X.Y.Z] — YYYY-MM-DD`, in a
+   commit pushed before the tag — the workflow reads the section from the tagged commit.
+   `just release-notes X.Y.Z` prints the text the release will carry and fails without a
+   section; the workflow runs the same check before it builds anything.
+2. **Checks:** `just check` and `just check-runtime-base` green; a runtime base that is not
+   current moves first (Dependency updates).
+3. **Tag:** `git tag -a vX.Y.Z -m vX.Y.Z`, then `git push origin vX.Y.Z`.
+4. **Verify:** once the workflow is green, `gh release verify vX.Y.Z` passes, and GHCR carries
+   both tags for linux/amd64 and linux/arm64.
+
+**What is protected.** Two rulesets hold for everyone, the maintainer included: `main` cannot be
+force-pushed or deleted, and a `v*` tag cannot be moved or deleted. Pushing to `main` and
+creating a new tag work as before. Releases published after 0.5.2 are immutable: once out,
+their tag and files are locked — the title and notes stay editable — and GitHub signs an
+attestation that `gh release verify` checks. The image tags on GHCR are not protected, which is
+why operators pin the image by digest (`README.md`, Upgrades). (F-039)
+
+**When something goes wrong:**
+
+- **The workflow fails before anything is published** (no image on GHCR, no release): if the
+  cause has passed, such as an unreachable registry, re-run the workflow. If the fix needs a
+  commit, the tag has to move: switch the ruleset `release tags` off, delete the tag, switch
+  the ruleset on again and check that it reads active; then fix on `main` and tag again —
+  creating a tag needs no switch.
+- **The image is on GHCR, but the release failed:** re-run the failed job. If the fix needs a
+  commit, release the next patch version — something is published, so the tag stays.
+- **A published release is broken:** release the next patch version with the fix, and add a
+  line to the broken release's notes that points to it. Do not delete the release: its tag
+  name could never be used again.
+- **History must be rewritten** (for instance after a leak, Commit email policy): switch the
+  ruleset `main` off for the force-push — and `release tags` as well if tags must move with
+  it — then on again, and check them. The tag of an immutable release cannot move even then:
+  only deleting the release frees it, and its tag name can never be used again.
+
+A ruleset is switched in the repository settings (Rules → Rulesets) or through the API:
+`gh api repos/{owner}/{repo}/rulesets` lists them with their IDs, and
+`gh api -X PUT repos/{owner}/{repo}/rulesets/ID -f enforcement=disabled` (or `=active`)
+switches one. Switch it on again right after the change — until then the refs are
+unprotected.

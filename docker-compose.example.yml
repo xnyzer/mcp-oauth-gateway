@@ -12,7 +12,9 @@
 
 services:
   mcp-oauth-gateway:
-    image: ghcr.io/xnyzer/mcp-oauth-gateway:<version> # pin a version, never latest
+    # Pin version and digest, never latest: an image tag can be moved, a digest
+    # cannot (README.md, Operations → Upgrades: how to read the digest).
+    image: ghcr.io/xnyzer/mcp-oauth-gateway:<version>@sha256:<digest>
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080" # reverse proxy forwards to this (image default LISTEN=:8080)

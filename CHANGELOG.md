@@ -5,6 +5,19 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
+## [Unreleased]
+
+### Security
+
+- **A published release keeps its tag and files.** From this release on, a release's tag and
+  files are locked once it is out — only its title and notes stay editable — and GitHub signs
+  an attestation that `gh release verify v<version> -R xnyzer/mcp-oauth-gateway` checks.
+  Rulesets keep `main` and the release tags from being rewritten, moved or deleted, and they
+  hold for the maintainer too. The image tags on GHCR can still be moved, so pin the image by
+  version and digest — `ghcr.io/xnyzer/mcp-oauth-gateway:<version>@sha256:<digest>`; the
+  README (Operations → Upgrades) shows how to read the digest. Nothing changes for running
+  deployments.
+
 ## [0.5.2] — 2026-12-11
 
 A security release for deployments that obtain their certificate through built-in ACME: anyone

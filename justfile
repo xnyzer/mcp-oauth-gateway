@@ -77,6 +77,11 @@ scan-image $image $platform="linux/amd64":
 check-runtime-base:
     sh scripts/check-runtime-base.sh
 
+# Run before tagging a release; release.yml runs it too (F-039).
+# Print the CHANGELOG.md section a release of VERSION publishes; fail when there is none
+release-notes $version:
+    sh scripts/release-notes.sh "$version"
+
 # The vulncheck workflow's govulncheck job, locally (F-043): govulncheck, built with the
 # Go release go.mod names, then the check of its findings against the reviewed list.
 # Needs the network, so it is not part of `check`. Not a mise tool: mise builds a go:

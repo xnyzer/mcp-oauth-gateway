@@ -69,9 +69,12 @@ Out of scope (please report upstream):
 
 Dependencies are monitored via Dependabot alerts and security updates, a weekly `govulncheck`
 CI run, and a weekly scan of the latest release image's OS packages (Grype); CodeQL analyses
-the code, and secret scanning with push protection guards the repository. Security fixes ship
-as patch releases announced through GitHub releases. A vulnerability in the gateway's own code
-is also published as a security advisory; a fix for a vulnerability in a dependency is
+the code, and secret scanning with push protection guards the repository. Rulesets keep `main`
+and the release tags from being rewritten, moved or deleted, for everyone, and releases after
+0.5.2 are immutable: `gh release verify` checks GitHub's attestation for one. The image tags
+on GHCR can still be moved, so pin the image by digest (`README.md`, Upgrades). Security fixes
+ship as patch releases announced through GitHub releases. A vulnerability in the gateway's own
+code is also published as a security advisory; a fix for a vulnerability in a dependency is
 announced in the release notes, which name the upstream advisory.
 
 ## Safe harbor

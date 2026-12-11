@@ -370,8 +370,15 @@ The narrowing is yours to make, deployment by deployment.
 - **Version:** shown in the footer of `/.auth/settings` once you are logged in, and by
   `mcp-oauth-gateway --version`; release images report their git tag. No public endpoint
   discloses it — `/healthz` deliberately says only `{"status":"ok"}`.
-- **Upgrades:** pin image versions; read the [release notes](CHANGELOG.md) — schema
-  migrations and config changes are documented there. Downgrades are unsupported.
+- **Upgrades:** pin the image by version and digest —
+  `ghcr.io/xnyzer/mcp-oauth-gateway:<version>@sha256:<digest>`. The image tags on GHCR can be
+  moved, a digest cannot; Docker pulls by the digest, and the version only says which release
+  it is. Read the digest of a version from the `Digest:` line at the top of
+  `docker buildx imagetools inspect ghcr.io/xnyzer/mcp-oauth-gateway:<version>` — the digest
+  of the multi-arch index, valid for amd64 and arm64. Releases after 0.5.2 are immutable, and
+  `gh release verify v<version> -R xnyzer/mcp-oauth-gateway` checks GitHub's attestation for
+  one. Read the [release notes](CHANGELOG.md) — schema migrations and config changes are
+  documented there. Downgrades are unsupported.
 
 ## Endpoints
 

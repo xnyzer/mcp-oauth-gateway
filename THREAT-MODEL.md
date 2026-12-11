@@ -50,7 +50,9 @@
   and vetted-library use (SR-1, Ory Fosite) is non-negotiable. The review was an **internal**
   adversarial audit, not an external third-party pentest; security is maintained continuously
   (Dependabot, weekly `govulncheck`, a weekly Grype scan of the release image's OS packages,
-  CodeQL; actions pinned by commit, F-032), not "finished".
+  CodeQL; actions pinned by commit, F-032; `main` and the release tags protected by rulesets
+  without bypass, releases immutable from the first one after 0.5.2, F-039), not "finished".
+  The image tags on GHCR stay movable — operators pin the image by digest.
 - **Fosite still carries go-jose v3**, which has no fixed release for GHSA-mgcc-cww5-fp2q,
   GHSA-vvm8-gf78-28g4, GHSA-4w3g-jfj2-cw2q and GHSA-6mp9-8xrw-74r4; v4 is expected with Fosite's
   next release. Until then the gateway keeps untrusted input away from it: assertion-based client

@@ -66,10 +66,14 @@ image by version and digest. Details in the Specification.
   `current_user_can_bypass: never`; the probe tag `v-ruleset-probe` on `5500a61`: the push
   created it, moving it to `f83cba0` was refused (GH013 "Cannot update this protected ref"),
   deleting it was refused (GH013 "Cannot delete this tag"), and it stayed on `5500a61`
-- [ ] AC-3 — Given the emergency path that `CONTRIBUTING.md` describes, when it is followed on
+- [x] AC-3 — Given the emergency path that `CONTRIBUTING.md` describes, when it is followed on
   the probe tag — the tag ruleset switched to `disabled`, the probe deleted, the ruleset switched
   back to `active` — then the probe is gone, the ruleset reads `active` again with its rules
   unchanged, and the eleven release tags `v0.1.0` to `v0.5.2` still point at their commits.
+  — proof: on 2026-12-11 (F-039a) the ruleset `release tags` was switched to `disabled`, the
+  probe deleted, the ruleset switched back to `active` and read back with target and rules
+  unchanged; `git ls-remote --tags` matched the record taken before the step — `v0.1.0` to
+  `v0.5.2`, no probe; `CONTRIBUTING.md`, Releases, describes this path
 - [ ] AC-4 — Given immutable releases switched on (`enabled: true`, read back through the API),
   when the next release is published by the release workflow, then the workflow finishes green
   without a change to how it creates the release, the release reads `immutable: true`, and
@@ -79,19 +83,27 @@ image by version and digest. Details in the Specification.
   release workflow runs, then it stops before it logs in to GHCR or builds — no image and no
   release are published. The same check runs locally before tagging; it passes for a version
   that has a section and fails, naming the version, for one that has none.
-- [ ] AC-6 — Given `CONTRIBUTING.md`, when it is read, then a section "Releases" says how a
+- [x] AC-6 — Given `CONTRIBUTING.md`, when it is read, then a section "Releases" says how a
   release is cut (changelog section, runtime base current, the local checks, annotated tag, the
   workflow, `gh release verify`), that `main` and the `v*` tags are protected without exception
   and releases are immutable, and what to do when it goes wrong: a release workflow that failed
   before anything was published (EC-1), a published release that is broken (EC-3), and history
   that must be rewritten (EC-4). The commit-email section's note on scrubbing history points
-  there.
-- [ ] AC-7 — Given `README.md` (Upgrades) and `docker-compose.example.yml`, when they are read,
+  there. — proof: `CONTRIBUTING.md`, Releases, read against the criterion: the four steps
+  (changelog section with `just release-notes`, `just check` and `just check-runtime-base`,
+  annotated tag, workflow and `gh release verify`), what is protected, and the items for a
+  release that failed before publishing, an image without a release, a broken release and
+  rewritten history; the note in Commit email policy points there
+- [x] AC-7 — Given `README.md` (Upgrades) and `docker-compose.example.yml`, when they are read,
   then they show the image pinned by version and digest (`…:<version>@sha256:<digest>`), say why
   — the image tags on GHCR can be moved, a digest cannot — and how to read the digest of a
   version. `SECURITY.md` and `THREAT-MODEL.md` name the protected refs and immutable releases
   beside the other supply-chain measures, and `CHANGELOG.md` `[Unreleased]` has a Security entry
-  for operators.
+  for operators. — proof: `README.md` (Upgrades) and `docker-compose.example.yml` read against
+  the criterion; `docker pull` of `0.5.2@<index digest>` succeeded, `docker compose config` read
+  the example's image line with real values, a digest from another image failed ("not found");
+  `SECURITY.md` (Supported versions), `THREAT-MODEL.md` (Notable caveats) and `CHANGELOG.md`
+  `[Unreleased]` Security read
 - [ ] AC-8 — Given the operator's own deployment, when its compose file is read and the gateway
   is redeployed, then the image is pinned by version and digest, the running container's image
   has that digest, the gateway turns healthy, and the private deployment notes describe the
@@ -101,9 +113,9 @@ image by version and digest. Details in the Specification.
 
 - EC-1 — The release workflow fails before anything is published (runtime base outdated, no
   changelog section, registry unreachable) → a transient cause: re-run the workflow. A cause
-  that needs a change: switch the tag ruleset off, delete the tag, fix on `main`, tag again,
-  switch the ruleset on and read it back — on the maintainer's word (the F-042 rule, now with
-  the ruleset step).
+  that needs a change: switch the tag ruleset off, delete the tag, switch the ruleset on and
+  read it back, then fix on `main` and tag again — creating a tag needs no switch; on the
+  maintainer's word (the F-042 rule, now with the ruleset step).
 - EC-2 — The image is on GHCR, but the GitHub release failed → re-run the failed job; if the
   cause needs a code change, fix forward with the next patch version — something was published,
   so the tag stays.
@@ -317,3 +329,47 @@ half needs the next release.
   updates.
 - The two pitfalls — zsh's `:r` modifier in a refspec, and Claude Code refusing tag
   force-pushes and tag deletions — are in the knowledge graph.
+
+### F-039b — done 2026-12-11
+
+**Implemented:** `scripts/release-notes.sh VERSION` prints the `CHANGELOG.md` section of a
+version and fails, naming the version, when there is none — also when the section holds only
+blank lines or the version is not SemVer; `just release-notes VERSION` runs it before tagging.
+`release.yml` runs it right after the runtime-base check, before QEMU, Buildx, the GHCR login
+and the build, and writes the text to the runner's temp directory, where the release step
+reads it. `CONTRIBUTING.md` has a section "Releases": the four steps of a release, what the
+rulesets and immutable releases protect, what to do when a release goes wrong, and how a
+ruleset is switched; the scrubbing note in "Commit email policy" points there. `README.md`
+(Upgrades) and `docker-compose.example.yml` pin the image by version and digest and say how to
+read the digest; `setup.sh` names the digest among the placeholders. `SECURITY.md`,
+`THREAT-MODEL.md` and `CHANGELOG.md` `[Unreleased]` (Security) name the protected refs and
+immutable releases.
+
+Proven locally (AC-5, local half): the script's text for 0.5.2 equals the old workflow step's
+except for one trailing blank line; the workflow line run with `bash -e` gives 29 lines for
+`v0.5.2` and exit 1 naming 9.9.9 for `v9.9.9`; red samples in scratch copies — the 0.5.2
+heading removed, a section of blank lines, only a `0.5.20` heading, malformed versions, a
+missing file — all fail with their reason, and without the blank-section guard the blank
+section passes; actionlint at CI's pin green. The live half of AC-5 comes with the next
+release.
+
+**Decisions:**
+- The release text goes to `$RUNNER_TEMP`, not the workspace: the check now runs before the
+  build, and the `Dockerfile` copies the whole context (`COPY ./ /app`, no `.dockerignore`), so
+  a file in the workspace would enter the builder.
+- The script is stricter than the step it replaces: a section of blank lines fails, and the
+  version must be SemVer before it reaches `awk`. The step's own `::error::` annotation goes;
+  the script's message names the version in the log.
+- From the independent review: (1) in the emergency path for a failed release the tag ruleset
+  is switched on again right after the deletion — creating a tag needs no switch — so the tags
+  are unprotected for one step only; EC-1 says so now. (2) The "history must be rewritten" item
+  names the tag ruleset as well, and that the tag of an immutable release cannot move even with
+  the ruleset off. (3) The changelog entry no longer overclaims: title and notes stay editable,
+  and the protection is the rulesets'.
+
+**Deviation from plan:**
+- Beyond the plan: `setup.sh` names the digest among the placeholders, and `THREAT-MODEL.md`
+  says the GHCR tags stay movable.
+- AC-5 stays open until the next release runs the new step order (Closing).
+
+**Findings:** None.

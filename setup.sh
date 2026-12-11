@@ -73,7 +73,7 @@ echo "Wrote .env (mode 600). Next steps:"
 echo "  1. Review .env — pick install mode A (reverse proxy) or B (built-in ACME)"
 echo "     and set PROXY_BEARER_TOKEN (or remove it for an unauthenticated upstream)."
 echo "  2. Copy docker-compose.example.yml to docker-compose.yml and replace the"
-echo "     <placeholders> (image version, upstream service)."
+echo "     <placeholders> (image version and digest, upstream service)."
 echo "  3. docker compose up -d"
 echo
 echo "Reminder: Claude connects from Anthropic's egress range 160.79.104.0/21 —"
