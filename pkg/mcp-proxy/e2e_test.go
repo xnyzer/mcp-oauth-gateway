@@ -301,16 +301,7 @@ func TestE2EKeyRotationContinuity(t *testing.T) {
 // reserved namespace returns 404 and is never forwarded upstream (SPEC §0).
 func TestE2EReservedNamespaceNotProxied(t *testing.T) {
 	gw := newE2EGateway(t, e2eOpts{})
-	clientID, clientSecret := gw.registerClient(t, "client_secret_basic")
-	verifier, challenge := pkcePair("reserved")
-	client := newFlowClient(t)
-	callback := gw.driveAuthCode(t, client, gw.authCodeURL(clientID, e2eRedirectURI, challenge))
-	tokenResp := gw.exchangeCode(t, callback.Query().Get("code"), url.Values{
-		"client_id":     {clientID},
-		"client_secret": {clientSecret},
-		"code_verifier": {verifier},
-	})
-	token, _ := decodeJSON(t, tokenResp)["access_token"].(string)
+	token := gw.issueAccessToken(t, "reserved")
 
 	// Even with a valid token, a disabled/unknown reserved path is 404, not proxied.
 	resp := gw.proxyGet(t, "/.idp/does-not-exist", token)

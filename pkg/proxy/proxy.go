@@ -107,28 +107,38 @@ func (p *ProxyRouter) abortUnauthorized(c *gin.Context, errorCode string, descri
 	c.AbortWithStatusJSON(http.StatusUnauthorized, body)
 }
 
-// reservedPrefixes are gateway-owned namespaces (SPEC §0). Paths inside them
-// that reach the catch-all (e.g. config-disabled endpoints such as
-// /.idp/register with DCR_ENABLED=false) must 404 — never be proxied
-// upstream.
-var reservedPrefixes = []string{"/.idp/", "/.auth/", "/.well-known/"}
-
+// handleProxy serves the protected proxy surface (SPEC §1.11): path guard,
+// token, streaming mode, then the request goes upstream with the configured
+// headers.
 func (p *ProxyRouter) handleProxy(c *gin.Context) {
-	for _, prefix := range reservedPrefixes {
-		if strings.HasPrefix(c.Request.URL.Path, prefix) {
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not_found"})
-			return
-		}
+	if rejectPath(c) {
+		return
 	}
+	claims, ok := p.authenticate(c)
+	if !ok {
+		return
+	}
+	if p.cfg.HTTPStreamingOnly && isSSEGetRequest(c.Request) {
+		c.AbortWithStatusJSON(http.StatusMethodNotAllowed, gin.H{"error": "SSE (GET) streaming is not supported by this backend; use POST-based HTTP streaming instead"})
+		return
+	}
+	p.injectUpstreamHeaders(c.Request.Header, claims)
+	p.cfg.Proxy.ServeHTTP(c.Writer, c.Request)
+}
 
+// -- Token validation (SPEC §1.11.1) ------------------------------------------
+
+// authenticate validates the bearer token and its server-side record. On
+// failure it answers the request and returns ok=false.
+func (p *ProxyRouter) authenticate(c *gin.Context) (claims jwt.MapClaims, ok bool) {
 	authHeader := c.Request.Header.Get("Authorization")
 	if !strings.HasPrefix(authHeader, "Bearer ") {
 		p.abortUnauthorized(c, "", "")
-		return
+		return nil, false
 	}
 	bearerToken := strings.TrimPrefix(authHeader, "Bearer ")
 
-	claims := jwt.MapClaims{}
+	claims = jwt.MapClaims{}
 	token, err := jwt.ParseWithClaims(bearerToken, claims, keys.NewKeyfunc(p.cfg.VerificationKey),
 		jwt.WithIssuer(p.cfg.ExternalURL),
 		jwt.WithAudience(p.cfg.ExternalURL),
@@ -138,35 +148,45 @@ func (p *ProxyRouter) handleProxy(c *gin.Context) {
 		jwt.WithExpirationRequired(),
 		jwt.WithLeeway(p.cfg.ClockSkew),
 	)
-
 	if err != nil || !token.Valid {
 		p.abortUnauthorized(c, "invalid_token", "the access token is invalid or expired")
-		return
+		return nil, false
 	}
-
-	// Revocation check (SPEC §2.4): the token must still have a server-side
-	// record. A store failure denies access (fail-closed, SR-3).
-	if p.cfg.TokenActive != nil {
-		switch err := p.cfg.TokenActive(c.Request.Context(), bearerToken); {
-		case errors.Is(err, ErrTokenInactive):
-			p.abortUnauthorized(c, "invalid_token", "the access token has been revoked")
-			return
-		case err != nil:
-			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "temporarily_unavailable"})
-			return
-		}
+	if !p.isTokenActive(c, bearerToken) {
+		return nil, false
 	}
+	return claims, true
+}
 
-	if p.cfg.HTTPStreamingOnly && isSSEGetRequest(c.Request) {
-		c.AbortWithStatusJSON(http.StatusMethodNotAllowed, gin.H{"error": "SSE (GET) streaming is not supported by this backend; use POST-based HTTP streaming instead"})
-		return
+// isTokenActive is the revocation check (SPEC §2.4): the token must still
+// have a server-side record. A store failure denies access (fail-closed,
+// SR-3). On failure it answers the request.
+func (p *ProxyRouter) isTokenActive(c *gin.Context, bearerToken string) bool {
+	if p.cfg.TokenActive == nil {
+		return true
 	}
+	switch err := p.cfg.TokenActive(c.Request.Context(), bearerToken); {
+	case errors.Is(err, ErrTokenInactive):
+		p.abortUnauthorized(c, "invalid_token", "the access token has been revoked")
+		return false
+	case err != nil:
+		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "temporarily_unavailable"})
+		return false
+	}
+	return true
+}
 
+// -- Upstream headers (SPEC §1.11.4, §1.11.5) ---------------------------------
+
+// injectUpstreamHeaders prepares the request headers for the upstream: the
+// client's bearer is dropped unless forwarding is on, the configured
+// credential headers are injected, and mapped claims become identity headers.
+func (p *ProxyRouter) injectUpstreamHeaders(header http.Header, claims jwt.MapClaims) {
 	if !p.cfg.ForwardAuthorizationHeader {
-		c.Request.Header.Del("Authorization")
+		header.Del("Authorization")
 	}
 	for _, headerName := range p.cfg.HeaderMapping {
-		c.Request.Header.Del(headerName)
+		header.Del(headerName)
 	}
 	for key, values := range p.cfg.ProxyHeaders {
 		// Drop any inbound copy before injecting, exactly as the header
@@ -177,47 +197,64 @@ func (p *ProxyRouter) handleProxy(c *gin.Context) {
 		// ahead of the configured one, and an upstream reading Header.Get
 		// would see the client's instead of the injected credential (FR-6,
 		// SR-7). Del also covers the Authorization case.
-		c.Request.Header.Del(key)
+		header.Del(key)
 		for _, value := range values {
-			c.Request.Header.Add(key, value)
+			header.Add(key, value)
 		}
 	}
+	p.applyHeaderMapping(header, claims)
+}
 
-	if len(p.cfg.HeaderMapping) > 0 {
-		var source any = map[string]any(claims)
-		if p.cfg.HeaderMappingBase != "/" {
-			val, err := jsonpointer.Get(source, p.cfg.HeaderMappingBase)
-			if err != nil {
-				source = nil
-			} else {
-				source = val
-			}
-		}
-		if source != nil {
-			for pointer, headerName := range p.cfg.HeaderMapping {
-				val, err := jsonpointer.Get(source, pointer)
-				if err != nil {
-					continue
-				}
-				switch v := val.(type) {
-				case string:
-					c.Request.Header.Set(headerName, v)
-				case []any:
-					var parts []string
-					for _, item := range v {
-						if s, ok := item.(string); ok {
-							parts = append(parts, s)
-						}
-					}
-					c.Request.Header.Set(headerName, strings.Join(parts, ","))
-				default:
-					c.Request.Header.Set(headerName, fmt.Sprintf("%v", v))
-				}
-			}
-		}
+// applyHeaderMapping sets the HEADER_MAPPING identity headers from the
+// token's claims; a pointer that resolves to nothing sets no header.
+func (p *ProxyRouter) applyHeaderMapping(header http.Header, claims jwt.MapClaims) {
+	if len(p.cfg.HeaderMapping) == 0 {
+		return
 	}
+	source := p.headerMappingSource(claims)
+	if source == nil {
+		return
+	}
+	for pointer, headerName := range p.cfg.HeaderMapping {
+		val, err := jsonpointer.Get(source, pointer)
+		if err != nil {
+			continue
+		}
+		header.Set(headerName, claimHeaderValue(val))
+	}
+}
 
-	p.cfg.Proxy.ServeHTTP(c.Writer, c.Request)
+// headerMappingSource returns the part of the claims HEADER_MAPPING_BASE
+// points at, or nil when it resolves to nothing.
+func (p *ProxyRouter) headerMappingSource(claims jwt.MapClaims) any {
+	var source any = map[string]any(claims)
+	if p.cfg.HeaderMappingBase == "/" {
+		return source
+	}
+	val, err := jsonpointer.Get(source, p.cfg.HeaderMappingBase)
+	if err != nil {
+		return nil
+	}
+	return val
+}
+
+// claimHeaderValue renders a claim as a header value: a string as it is, an
+// array as its string items joined by commas, anything else in %v form.
+func claimHeaderValue(val any) string {
+	switch v := val.(type) {
+	case string:
+		return v
+	case []any:
+		var parts []string
+		for _, item := range v {
+			if s, ok := item.(string); ok {
+				parts = append(parts, s)
+			}
+		}
+		return strings.Join(parts, ",")
+	default:
+		return fmt.Sprintf("%v", v)
+	}
 }
 
 func isSSEGetRequest(r *http.Request) bool {

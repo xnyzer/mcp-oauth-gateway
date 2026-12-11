@@ -65,6 +65,17 @@ surface (§1.11). This list is normative for SR-7/SR-10 (minimal public surface)
 The `/.idp/`, `/.auth/`, and `/.well-known/` namespaces are **reserved**: unmatched paths
 inside them (e.g. config-disabled endpoints) return `404` and are **never proxied upstream** —
 a disabled endpoint MUST NOT fall through to the proxy.
+**Ambiguous paths are refused.** The proxy forwards a path as it received it and resolves
+nothing, so a path its checks read one way could name another resource once the upstream
+resolves it — inside a reserved namespace, for instance (`/x/../.idp/register`). A request to
+the proxy surface is therefore answered `400` with `invalid_request` (RFC 6750 §3.1) and is
+**never proxied upstream** when its decoded path has a `.` or `..` segment — a backslash counts
+as a separator and a segment is read up to its first `;` (`/mcp/../x`, `/mcp/%2e%2e/x`,
+`/mcp/..;/x`, `/mcp\..\x`) — or when the path as sent or as forwarded carries an encoded
+separator (`%2F` or `%5C`, in any case; a raw `\` is forwarded as `%5C`). Names that only
+contain dots (`/mcp/..hidden`, `/mcp/.config`) and dots in the query are not affected. HTTP
+clients resolve dot segments before sending (RFC 3986 §5.2.4), and MCP paths carry no encoded
+separator, so a conforming client never sends such a path.
 
 ---
 
@@ -323,7 +334,10 @@ introspection MUST be rejected — no token oracle). Response `200`:
 
 ### 1.11 Protected proxy surface (every non-public path)
 
-FR-6/FR-8/SR-3/SR-7. All requests to paths outside the §0 public list:
+FR-6/FR-8/SR-3/SR-7. All requests to paths outside the §0 public list. **The path is checked
+first**, before any token is looked at: an ambiguous path (§0) is answered `400`
+`invalid_request`, a path inside a reserved namespace `404`; neither reaches the upstream.
+Then:
 
 1. **Bearer required:** `Authorization: Bearer <jwt>`. Validation: JWS signature against the
    JWKS key set (`kid`; RS256/ES256, unknown `kid` or alg mismatch → 401), `iss`, `aud`

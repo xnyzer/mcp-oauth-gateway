@@ -2,7 +2,7 @@
 id: F-045
 title: Limit the proxied paths to a configured allowlist
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-11
 done:
@@ -246,3 +246,38 @@ operator notes; whether the instance sets `PROXY_ALLOWED_PATHS`, and to what, is
 this step. Live probes with `curl --path-as-is`: a dot-segment request answers `400`, and with an
 allowlist set a path outside it answers `404`. The release commit is made and pushed before
 `/step-done`, on the operator's word; every outward step is asked for on its own. Fulfils AC-8.
+
+## History
+
+### F-045a — done 2026-12-11
+
+**Implemented:** A path guard now runs first on the proxy surface (`pkg/proxy/path.go`): a `.`
+or `..` segment in the decoded path — `\` read as a separator, a segment cut at its first `;` —
+or an encoded `/` or `\` in the path as sent (`RawPath`) or as forwarded (`EscapedPath`, what
+the reverse proxy sends) is answered `400 invalid_request`; then the reserved namespaces answer
+`404`, and only then is the token checked. `handleProxy` (`pkg/proxy/proxy.go`) shrank from
+about 105 lines to 15 and calls the guard, `authenticate` (token and revocation) and
+`injectUpstreamHeaders` (credential and claim headers), each a function of its own; the token
+and header paths behave as before and their tests pass unchanged. New tests:
+`TestProxyRouter_RefusesAmbiguousPaths` (19 paths, with and without token, nothing reaches the
+upstream), `TestProxyRouter_ForwardsOrdinaryPathsUnchanged` (13 paths forwarded byte for byte)
+and `TestE2EAmbiguousPathsNeverReachUpstream`, which writes raw request targets to the socket
+and runs them through the whole gateway and the real transparent backend; every assertion was
+seen red in a scratchpad copy. SPEC §0 and §1.11 state the rule; the changelog lists it under
+Unreleased → Security with the behaviour change. Proven so far: AC-3 with the setting unset,
+AC-4 without an allowlist, EC-1, EC-2 (`/mcp//x`), EC-3 (`/healthz`), EC-7, EC-8; the allowlist
+halves follow in F-045b, so no criterion is checked off yet.
+
+**Decisions:** A raw `\` is refused even without dots, because the reverse proxy forwards it as
+`%5C`: R3 checks the path as sent and as forwarded. The `400` body carries an
+`error_description` next to `error`, like the proxy's `401`. The e2e tests get a helper
+`issueAccessToken` for the token flow; the reserved-namespace test uses it instead of its own
+copy.
+
+**Deviation from plan:** none.
+
+**Findings:** The guard closes a gap that predates this feature: `/x/../.idp/register` passed
+the reserved-namespace check and reached the upstream unchanged. The independent review found
+that checking only the forwarded form let `/mcp%2F|x` through — Go rebuilds that path from the
+decoded form and forwards `/mcp/%7Cx`, so the upstream saw the checked segments, but R3 names
+the client's own form; the raw form is now checked as well, with a test.

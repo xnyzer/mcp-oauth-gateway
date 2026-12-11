@@ -5,6 +5,21 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
+## [Unreleased]
+
+### Security
+
+- **Paths with dot segments or encoded separators are refused.** The gateway forwards a path as
+  it receives it while its checks read the decoded form, so a path such as
+  `/x/../.idp/register` passed the check of the gateway's own namespaces and reached the
+  upstream unchanged — and an upstream that resolves `..` served a path the gateway meant to
+  keep from it. A request to the proxy surface whose path has a `.` or `..` segment — raw or
+  percent-encoded, with `\` read as a separator and `;` ending a segment — or carries an encoded
+  `/` or `\` (`%2F`, `%5C`) is now answered `400` (`invalid_request`) before the token is
+  looked at, and never reaches the upstream. HTTP clients resolve dot segments before sending,
+  so MCP clients are not affected. **Behaviour change, no configuration change:** anything that
+  sent such paths through the gateway on purpose now gets `400`. SPEC §0, §1.11.
+
 ## [0.5.3] — 2026-12-11
 
 A maintenance release: three Go modules move to their current versions, and from this release

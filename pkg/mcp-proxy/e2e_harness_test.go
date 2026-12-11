@@ -367,6 +367,25 @@ func (g *e2eGateway) exchangeCode(t *testing.T, code string, extra url.Values) *
 	return resp
 }
 
+// issueAccessToken registers a confidential client, runs the authorization
+// code flow with PKCE and returns the access token; seed keeps the PKCE
+// verifiers of different tests apart.
+func (g *e2eGateway) issueAccessToken(t *testing.T, seed string) string {
+	t.Helper()
+	clientID, clientSecret := g.registerClient(t, "client_secret_basic")
+	verifier, challenge := pkcePair(seed)
+	callback := g.driveAuthCode(t, newFlowClient(t), g.authCodeURL(clientID, e2eRedirectURI, challenge))
+	tokenResp := g.exchangeCode(t, callback.Query().Get("code"), url.Values{
+		"client_id":     {clientID},
+		"client_secret": {clientSecret},
+		"code_verifier": {verifier},
+	})
+	require.Equal(t, http.StatusOK, tokenResp.StatusCode)
+	token, _ := decodeJSON(t, tokenResp)["access_token"].(string)
+	require.NotEmpty(t, token)
+	return token
+}
+
 // proxyGet issues an authenticated (or, with an empty token, unauthenticated)
 // request to the protected proxy surface.
 func (g *e2eGateway) proxyGet(t *testing.T, path, bearer string) *http.Response {
