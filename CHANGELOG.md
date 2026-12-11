@@ -9,6 +9,20 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
 
 ### Security
 
+- **A crafted host name no longer burns CPU where the gateway obtains its certificate through
+  built-in ACME.** `golang.org/x/net` moves from 0.63.0 to 0.65.0 and closes GO-2026-7051
+  (CVE-2026-97044): converting a host name to ASCII did not limit the length of its labels, so
+  a long, invalid name cost excessive CPU. With built-in ACME the certificate manager converts
+  the server name of every TLS handshake this way, before any authentication, so anyone who
+  could reach the TLS port could keep the CPU busy. **Affected** are deployments with built-in
+  ACME: `TLS_HOST` set, or an https `EXTERNAL_URL` without `NO_AUTO_TLS`. **Not affected** are
+  deployments behind a TLS-terminating reverse proxy, with their own certificate
+  (`TLS_CERT_FILE`) or on plain HTTP — they never reach this code. Upgrading is all it takes.
+  The same update closes GO-2026-7052 (CVE-2026-97047), a CPU cost in HTTP/2 trailer handling
+  that is in the build but not called: the gateway's server uses the standard library's HTTP/2,
+  which Go 1.27.5 fixed already. `golang.org/x/crypto` and `golang.org/x/text` move along,
+  without a change to the code the gateway uses.
+
 - **The supply chain is checked more closely.** CI scans the OS packages of every image it
   builds for known vulnerabilities that have a fix, and a weekly run scans the image of the
   latest release for both architectures (Grype). Every GitHub Action is pinned to a commit, and
