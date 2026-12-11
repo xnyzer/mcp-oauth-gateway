@@ -5,7 +5,14 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
-## [Unreleased]
+## [0.5.2] — 2026-12-11
+
+A security release for deployments that obtain their certificate through built-in ACME: anyone
+who could reach the TLS port could make the gateway spend excessive CPU with a crafted host
+name. **Nothing to do besides upgrading** — no configuration, data or token changes, so the
+signing key and the stored tokens carry over and connected clients stay connected. Deployments
+behind a reverse proxy are not affected, but only the latest release is supported, so upgrade
+them too.
 
 ### Security
 
