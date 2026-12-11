@@ -18,6 +18,16 @@ called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades 
   README (Operations → Upgrades) shows how to read the digest. Nothing changes for running
   deployments.
 
+### Changed
+
+- **Go modules updated:** `github.com/mark3labs/mcp-go` 1.8.0, `go.etcd.io/bbolt` 1.5.1 and
+  `golang.org/x/arch` 0.34.0. Only deployments with a stdio upstream run mcp-go, and their
+  clients may notice two answers: a protocol version per request that the gateway does not know
+  gets the error the 2026-07-28 specification defines, naming the versions it speaks, and
+  malformed parameters get "Invalid Params". The stdio backend stays stateless, so mcp-go's new
+  session rules do not apply to it. bbolt and x/arch change nothing the gateway uses. Nothing to
+  do besides upgrading.
+
 ## [0.5.2] — 2026-12-11
 
 A security release for deployments that obtain their certificate through built-in ACME: anyone

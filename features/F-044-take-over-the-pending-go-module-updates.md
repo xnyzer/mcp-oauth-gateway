@@ -2,7 +2,7 @@
 id: F-044
 title: Take over the pending Go module updates and ship them in 0.5.3
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-11
 done:
@@ -59,16 +59,23 @@ x/arch change nothing on the gateway's path. Details in the Specification.
   module versions of that head, `go mod tidy` changes nothing, `just check` and `just vulncheck`
   are green — the latter with only the reviewed go-jose findings — and after the push CI is
   green and #42 is closed without being merged.
-- [ ] AC-2 — Given the stdio backend's handler, when a client sends a request of a pre-2026-07-28
+- [x] AC-2 — Given the stdio backend's handler, when a client sends a request of a pre-2026-07-28
   protocol without a session ID, then the gateway serves it and does not answer `400` — the
   stateless mode that keeps mcp-go 1.8.0's session rules away from the gateway. With
   `WithStateLess(true)` taken out in a scratch copy, the same test fails, because the request is
   then refused. The backend's existing protocol tests stay green with mcp-go 1.8.0.
-- [ ] AC-3 — Given `CHANGELOG.md` `[Unreleased]`, when it is read, then a "Changed" entry names
+  — proof: `TestStdioBackendServesRequestsWithoutASessionID`
+  (`pkg/backend/proxy_stateless_test.go`) green with mcp-go 1.8.0, and so are the backend's other
+  tests; red samples in a scratch copy without `WithStateLess(true)`: the test fails because the
+  server hands out a session ID, and with that assertion taken out it fails on the follow-up
+  request — expected 200, actual 400 (2026-12-11)
+- [x] AC-3 — Given `CHANGELOG.md` `[Unreleased]`, when it is read, then a "Changed" entry names
   the three module updates, says that only deployments with a stdio upstream run mcp-go, what
   their clients may notice — a protocol version per request that the library does not know is
   answered with the error the specification defines, and malformed parameters with "Invalid
-  Params" — and that there is nothing to do besides upgrading.
+  Params" — and that there is nothing to do besides upgrading. — proof: `CHANGELOG.md`
+  `[Unreleased]`, Changed, read against the criterion; that the error names the versions the
+  gateway speaks was checked in mcp-go 1.8.0's source
 - [ ] AC-4 — Given the release commit with the section `[0.5.3]` in `CHANGELOG.md`, when the
   annotated tag `v0.5.3` is pushed, then the release workflow runs green — its changelog check
   before the build —, GHCR carries `0.5.3` and `0.5` for linux/amd64 and linux/arm64, the
@@ -213,3 +220,36 @@ the host and through the public address.
 - The private notes (backup set, state) and their mirror of the compose file; `CLAUDE.md`: the
   deployment runs 0.5.3.
 - Proof: AC-5. Then `/coding-kit:step-done` for F-039 books its closing.
+
+## History
+
+### F-044a — done 2026-12-11
+
+**Implemented:** `go.mod` and `go.sum` take over the go-modules group pull request #42 — mcp-go
+1.8.0, bbolt 1.5.1, x/arch 0.34.0 — through `go get` of those versions and `go mod tidy`, and
+match its head (`4d58dec`) exactly; a second `go mod tidy` changes nothing.
+`pkg/backend/proxy_stateless_test.go` speaks plain HTTP to the stdio backend's handler: an
+`initialize` and a `ping` of protocol 2025-06-18 without a session ID must both be answered, and
+the server must hand out no session ID. `CHANGELOG.md` `[Unreleased]` has a "Changed" entry for
+the module updates.
+
+AC-1 holds locally: the files match the pull request's head, `just check` is green, and `just
+vulncheck` reports no problem beside the three reviewed go-jose findings. Its last part — CI on
+the push and #42 closed — is booked with F-044b.
+
+**Decisions:**
+- The test reads the reply as plain JSON only: without notifications during the request the
+  server answers in JSON, and a change would fail the test loudly (independent review: a branch
+  for server-sent events never ran and went).
+- The protocol header goes with every request, `initialize` included, where the server does not
+  need it; the helper keeps to three parameters (`CODING-STANDARDS.md` §3) and uses the test's
+  own context.
+
+**Deviation from plan:**
+- Two red samples instead of one, so that both of the test's assertions are seen failing:
+  without `WithStateLess(true)` the test first fails on the session ID the server hands out, and
+  only with that assertion taken out does it reach the refused follow-up request. The
+  independent review held that the 400 was never seen red; rejected, as the second sample had
+  shown it, and repeated with the final test — the evidence is now recorded here.
+
+**Findings:** None.

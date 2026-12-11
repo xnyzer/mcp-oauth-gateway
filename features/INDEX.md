@@ -45,7 +45,7 @@ with its reasons.
 _As of 2026-12-11._
 
 1. [F-039](F-039-protect-main-and-the-release-tags-with.md) — `main` and the release tags are protected, a release checks its changelog first, and the own deployment pins its image by digest (F-039a to F-039c); it waits for the next release, which proves immutability and closes it.
-2. [F-044](F-044-take-over-the-pending-go-module-updates.md) — routine upkeep of the Go modules without an advisory; after the security items, so it takes whatever the group pull request holds by then.
+2. [F-044](F-044-take-over-the-pending-go-module-updates.md) — the Go modules from Dependabot's group pull request, shipped in 0.5.3; the release also closes [F-039](F-039-protect-main-and-the-release-tags-with.md).
 3. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; upkeep, after the security items.
 4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
 5. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page.
@@ -63,7 +63,7 @@ _As of 2026-12-11._
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | IN-PROGRESS |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
-| [F-044](F-044-take-over-the-pending-go-module-updates.md) | Take over the pending Go module updates and ship them in 0.5.3 | PLANNED |  |
+| [F-044](F-044-take-over-the-pending-go-module-updates.md) | Take over the pending Go module updates and ship them in 0.5.3 | IN-PROGRESS |  |
 
 ### Closed
 
