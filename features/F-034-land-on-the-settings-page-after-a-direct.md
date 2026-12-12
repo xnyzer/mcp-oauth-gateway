@@ -2,10 +2,10 @@
 id: F-034
 title: Land on the settings page after a direct login
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-10-13
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -116,12 +116,18 @@ ID is the ID of the persisted operator account.
   next visit to `/.auth/settings` goes to the login). — proof:
   `TestSettingsPageCarriesTheNavigationBar`; the bar of other sessions in
   `TestLoginPageShowsOtherSessionsTheSignedInView` and `TestLoginPageTreatsAStaleSessionAsNotTheOperator`
-- [ ] AC-6 — Given the change, when SPEC §1.12, `CHANGELOG.md` and `docs/VERIFICATION.md` are
+- [x] AC-6 — Given the change, when SPEC §1.12, `CHANGELOG.md` and `docs/VERIFICATION.md` are
   read, then they describe the default targets, the behaviour of `/.auth/login` with a session,
-  the signed-in view and the navigation bar.
-- [ ] AC-7 — Given the release, when it is published, then it is an immutable patch release with
+  the signed-in view and the navigation bar. — proof: SPEC §1.12 and `docs/VERIFICATION.md`
+  (F-034a, F-034b), the `[0.6.1]` section of `CHANGELOG.md` (release commit `246c2d3`,
+  `just release-notes 0.6.1`); the independent reviews of F-034a, F-034b and F-034c
+- [x] AC-7 — Given the release, when it is published, then it is an immutable patch release with
   the multi-arch image on GHCR, the operator's instance runs it pinned by digest, and a direct
-  login there lands on the settings page.
+  login there lands on the settings page. — proof: release workflow green;
+  `gh release verify v0.6.1` passes, the release is immutable; GHCR `0.6.1`/`0.6` for
+  linux/amd64 and linux/arm64; the operator's instance runs `0.6.1` pinned by digest and healthy;
+  the operator logged in directly and landed on the settings page, with the bar, and "Log out"
+  ended the session
 
 ### Edge cases
 
@@ -337,3 +343,29 @@ and with four unsafe ones; ten red probes in a copy of the tree each turned the 
 - 58 of the 65 Go files that import the project's own packages put them into the third-party
   group; `CODING-STANDARDS.md` §4 asks for a group of their own, and goimports enforces it only
   with `local-prefixes` → a feature of its own, on the operator's word.
+
+### F-034c — done 2026-12-12
+
+**Implemented:** Release 0.6.1: the changes of F-034 became a `[0.6.1]` section of the changelog,
+with the note that nothing is to be done besides upgrading, and `CLAUDE.md` named v0.6.1 as
+public (release commit `246c2d3`, pushed with the four commits before it; CI, CodeQL and
+vulncheck ran green on it). The annotated tag `v0.6.1` started the release workflow, which
+published the immutable release — `gh release verify` passes — and the multi-arch image
+`0.6.1`/`0.6`. The operator's instance moved from 0.6.0 to 0.6.1, pinned by version and digest
+after a backup of the compose file and the data, and came up healthy. Through the public URL
+without a session: `/healthz` `200`, `/mcp` `401`, a path outside the allowlist `404`, a dot
+segment `400`, `/.auth/settings` redirects to the login, `/.auth/login` shows the form. In the
+browser the operator checked the rest: the session from before the upgrade was sent from
+`/.auth/login` straight to the settings page (EC-5), the bar showed "Settings" and "Log out",
+"Log out" ended the session, and a fresh direct login landed on the settings page. `CLAUDE.md`
+names 0.6.1 as deployed.
+
+**Decisions:** Version 0.6.1, a patch release: it fixes the landing page and changes the
+operator's pages a little, without any setting or data change.
+
+**Deviation from plan:** none.
+
+**Findings:** The bare domain of the operator's instance answers `{"error":"not_found"}`. That is
+the allowlist of F-045 (`/` lies outside `/mcp`), unchanged since 0.6.0. A redirect of `/` to the
+login was advised against — without an allowlist `/` belongs to the upstream, and a browser-only
+rule would sit in the path check that F-045 hardened — and the operator did not take it up.
