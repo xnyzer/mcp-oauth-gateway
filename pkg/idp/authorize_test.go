@@ -10,8 +10,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 	"go.uber.org/zap"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 )
 
 func TestAuthorizationReturnRequiresOriginalSession(t *testing.T) {

@@ -16,8 +16,9 @@ import (
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )
 
 // testBuildVersion is deliberately unlike anything else on the pages, so

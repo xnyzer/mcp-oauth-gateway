@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"gorm.io/gorm"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 // -- Listing ------------------------------------------------------------

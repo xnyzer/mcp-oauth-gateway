@@ -7,9 +7,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-webauthn/webauthn/webauthn"
+	"go.uber.org/zap"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
-	"go.uber.org/zap"
 )
 
 //go:embed templates/*

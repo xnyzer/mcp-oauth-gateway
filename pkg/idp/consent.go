@@ -11,9 +11,10 @@ import (
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"github.com/ory/fosite"
+	"go.uber.org/zap"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/auth"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/utils"
-	"go.uber.org/zap"
 )
 
 // consentTemplateData feeds the consent page. All fields are attacker-

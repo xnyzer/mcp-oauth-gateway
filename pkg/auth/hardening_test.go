@@ -16,9 +16,10 @@ import (
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )
 
 // TestSafeRedirectTarget covers the open-redirect guard: only same-origin

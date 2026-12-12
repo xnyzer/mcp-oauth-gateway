@@ -10,6 +10,7 @@ import (
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/handler/oauth2"
 	"github.com/ory/fosite/handler/pkce"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 

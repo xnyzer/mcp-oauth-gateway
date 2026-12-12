@@ -14,9 +14,10 @@ import (
 	"github.com/mark3labs/mcp-go/client/transport"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/version"
 	"go.uber.org/zap"
 	"go.uber.org/zap/exp/zapslog"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/version"
 )
 
 var MCPClientInitTimeout = 1 * time.Minute

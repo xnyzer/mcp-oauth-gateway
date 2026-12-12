@@ -4,8 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 	"go.uber.org/zap"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 )
 
 // limiters holds the per-IP token buckets and the login lockout. In-memory by

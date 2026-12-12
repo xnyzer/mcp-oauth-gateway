@@ -7,9 +7,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ory/fosite"
+	"go.uber.org/zap"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/authevent"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/utils"
-	"go.uber.org/zap"
 )
 
 func (a *IDPRouter) handleToken(c *gin.Context) {

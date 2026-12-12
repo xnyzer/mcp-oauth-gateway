@@ -16,10 +16,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/auth"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/auth"
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )
 
 const testRedirectURI = "http://localhost:8080/callback"

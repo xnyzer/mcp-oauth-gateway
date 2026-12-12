@@ -11,11 +11,12 @@ import (
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"github.com/ory/fosite"
+	"go.uber.org/zap"
+	"golang.org/x/crypto/bcrypt"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/authevent"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/utils"
-	"go.uber.org/zap"
-	"golang.org/x/crypto/bcrypt"
 )
 
 // handleLogin serves the login page (the route is GET-only; POST is wired

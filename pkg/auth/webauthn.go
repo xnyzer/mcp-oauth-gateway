@@ -16,9 +16,10 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/ory/fosite"
+	"go.uber.org/zap"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/authevent"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
-	"go.uber.org/zap"
 )
 
 // ErrInvalidRelyingPartyHost reports an EXTERNAL_URL whose host cannot be a

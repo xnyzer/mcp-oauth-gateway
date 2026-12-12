@@ -7,8 +7,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"go.etcd.io/bbolt"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 // -- Key prefixes -------------------------------------------------------

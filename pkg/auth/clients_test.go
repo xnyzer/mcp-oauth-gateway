@@ -20,10 +20,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/ory/fosite"
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )
 
 const (

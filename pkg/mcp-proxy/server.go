@@ -10,10 +10,11 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/tlsreload"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/tlsreload"
 )
 
 // serverGroup runs the listeners and collects what they report. The first one

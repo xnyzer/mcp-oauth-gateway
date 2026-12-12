@@ -12,8 +12,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"go.etcd.io/bbolt"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 // -- Revocation ---------------------------------------------------------

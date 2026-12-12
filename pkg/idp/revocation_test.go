@@ -11,6 +11,7 @@ import (
 
 	"github.com/ory/fosite"
 	"github.com/stretchr/testify/require"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )
 

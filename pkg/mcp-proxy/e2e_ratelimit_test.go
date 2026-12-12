@@ -6,9 +6,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/idp"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/idp"
 )
 
 // postAnyForm sends a form no endpoint accepts; the status tells limited

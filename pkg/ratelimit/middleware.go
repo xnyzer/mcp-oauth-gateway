@@ -4,8 +4,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/authevent"
 	"go.uber.org/zap"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/authevent"
 )
 
 // Middleware rejects over-limit requests with 429 and a `rate_limited`

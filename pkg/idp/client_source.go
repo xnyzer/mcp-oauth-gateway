@@ -5,9 +5,10 @@ import (
 	"strings"
 
 	"github.com/ory/fosite"
+	"go.uber.org/zap"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/cimd"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
-	"go.uber.org/zap"
 )
 
 // CIMDResolver resolves a Client ID Metadata Document for an https://

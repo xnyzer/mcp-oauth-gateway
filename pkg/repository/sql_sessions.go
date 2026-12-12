@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"github.com/ory/fosite"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 type authorizeCodeSession struct {

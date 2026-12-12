@@ -16,6 +16,7 @@ import (
 	virtualwebauthn "github.com/descope/virtualwebauthn"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/stretchr/testify/require"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )

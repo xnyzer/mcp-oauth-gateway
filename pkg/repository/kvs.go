@@ -10,8 +10,9 @@ import (
 	time "time"
 
 	"github.com/ory/fosite"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"go.etcd.io/bbolt"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 type kvsRepository struct {

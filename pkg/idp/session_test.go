@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/keys"
 )
 

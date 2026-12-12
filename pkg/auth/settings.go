@@ -6,8 +6,9 @@ import (
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"go.uber.org/zap"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 // settingsMessages maps message codes (passed as ?msg=) to the fixed texts

@@ -11,13 +11,14 @@ import (
 
 	"github.com/blendle/zapdriver"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/backend"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/cimd"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/idp"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/keys"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/utils"
-	"go.uber.org/zap"
 )
 
 // dependencies are the long-lived collaborators the routers are built from.

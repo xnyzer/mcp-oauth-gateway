@@ -5,6 +5,7 @@ import (
 
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/token/jwt"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/utils"
 )
 

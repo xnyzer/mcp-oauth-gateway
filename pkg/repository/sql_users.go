@@ -8,8 +8,9 @@ import (
 	"time"
 
 	"github.com/ory/fosite"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"gorm.io/gorm"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 type userRecord struct {

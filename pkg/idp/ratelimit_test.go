@@ -10,9 +10,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 )
 
 // TestEndpointRateLimits covers SR-5: /register and /token answer 429 with

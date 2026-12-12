@@ -17,6 +17,7 @@ import (
 
 	"github.com/ory/fosite"
 	"github.com/stretchr/testify/require"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/cimd"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
 )

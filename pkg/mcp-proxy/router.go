@@ -13,12 +13,13 @@ import (
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
 	"github.com/ory/fosite"
+	"golang.org/x/crypto/bcrypt"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/auth"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/idp"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/proxy"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/ratelimit"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/version"
-	"golang.org/x/crypto/bcrypt"
 )
 
 // buildRouter assembles the whole gateway onto one gin engine and returns it

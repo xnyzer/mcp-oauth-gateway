@@ -11,9 +11,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/proxy"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/proxy"
 )
 
 func TestRun_NormalizesExternalURLTrailingSlash(t *testing.T) {

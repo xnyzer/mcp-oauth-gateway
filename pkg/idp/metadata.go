@@ -4,8 +4,9 @@ import (
 	"net/url"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/keys"
 	"go.uber.org/zap"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/keys"
 )
 
 type authorizationServerResponse struct {

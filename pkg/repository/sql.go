@@ -8,9 +8,10 @@ import (
 	"strings"
 
 	"github.com/ory/fosite"
-	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+
+	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 )
 
 type sqlRepository struct {
