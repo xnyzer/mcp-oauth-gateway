@@ -2,10 +2,10 @@
 id: F-046
 title: Group the project's own Go imports separately
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-12
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -61,11 +61,14 @@ the same way.
   `.golangci.yml` from before F-046, `just check` is green. — proof: `be77bf1` holds 61 Go files,
   a line filter finds only import and blank lines, no import line is lost; `just check` green in
   a scratch clone with the old `.golangci.yml`
-- [ ] AC-4 — Given `.git-blame-ignore-revs` names the reformat commit, when
+- [x] AC-4 — Given `.git-blame-ignore-revs` names the reformat commit, when
   `git blame --ignore-revs-file .git-blame-ignore-revs` runs on a reformatted file, then no
   import line is attributed to that commit — only the blank line it inserted before the own
   group, which no earlier commit has; without the flag the commit still shows (nothing is set
-  in the git config). GitHub's blame view of such a file says that revisions are ignored.
+  in the git config). GitHub's blame view of such a file says that revisions are ignored. —
+  proof: over the 61 files the flag leaves the reformat commit 61 blank lines and no import line,
+  without it 44 import lines show; on GitHub the user saw "Ignoring revisions in
+  .git-blame-ignore-revs" on `pkg/auth/csrf.go`, with only the blank line left to the commit
 - [x] AC-5 — Given the docs after F-046, then `CODING-STANDARDS.md` §11 names gci as the
   formatter that enforces the groups, `CONTRIBUTING.md` says how to skip the reformat in a
   local `git blame`, and the rows for `.golangci.yml`, `justfile` and `CONTRIBUTING.md` in
@@ -228,5 +231,5 @@ works, and with `blame.ignoreRevsFile` set it aborts, as the note says.
 
 **Deviation from plan:** none.
 
-**Findings:** none; the independent review had none either. Open: GitHub's blame view (AC-4),
-checked after the push.
+**Findings:** none; the independent review had none either. GitHub's blame view was checked after
+the push (AC-4).
