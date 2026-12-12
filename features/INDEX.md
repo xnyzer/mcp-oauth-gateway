@@ -45,9 +45,10 @@ with its reasons.
 _As of 2026-12-12._
 
 1. [F-034](F-034-land-on-the-settings-page-after-a-direct.md) — a direct login lands on `/` instead of the operator's settings page; in progress, pulled ahead while [F-041](F-041-lint-the-shell-code-with-shellcheck.md) waits.
-2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
-3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+2. [F-046](F-046-group-the-projects-own-go-imports-separately.md) — the project's own Go imports sit in the third-party group in 58 files; upkeep that needs no template sync, best right after the 0.6.1 release so the reformat stands alone.
+3. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
+4. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+5. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -60,6 +61,7 @@ _As of 2026-12-12._
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | IN-PROGRESS |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
+| [F-046](F-046-group-the-projects-own-go-imports-separately.md) | Group the project's own Go imports separately | BACKLOG |  |
 
 ### Closed
 
@@ -108,7 +110,7 @@ _As of 2026-12-12._
 | [F-008](F-008-create-the-hard-fork-of-sigbit-mcp-auth.md) | Create the hard fork of sigbit/mcp-auth-proxy | DONE | 2026-06-25 |
 <!-- /features-index -->
 
-next-feature: F-046
+next-feature: F-047
 
 ## Reading note
 
