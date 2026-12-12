@@ -24,8 +24,8 @@ Goals, non-goals and constraints are the FR/GR/SR requirement register in `SPEC.
 not repeated here.
 
 ## Status & where to start
-**State (2026-12-11): released and live.** **v0.6.0 is public** — multi-arch image on GHCR
-(`ghcr.io/xnyzer/mcp-oauth-gateway`, tags `0.6.0`/`0.6`); releases are immutable since 0.5.3;
+**State (2026-12-12): released and live.** **v0.6.1 is public** — multi-arch image on GHCR
+(`ghcr.io/xnyzer/mcp-oauth-gateway`, tags `0.6.1`/`0.6`); releases are immutable since 0.5.3;
 the deployment runs `0.6.0` since 2026-12-11. The gateway is a hard fork of
 `sigbit/mcp-auth-proxy` (Go + Ory Fosite),
 feature-complete against `SPEC.md`, security-audited (F-006b) and live-verified against Claude

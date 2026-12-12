@@ -5,6 +5,42 @@ All notable changes are documented here, following
 [SemVer](https://semver.org/spec/v2.0.0.html). **Schema migrations and config changes are
 called out explicitly** (SPEC §2.5) — read them before upgrading. Downgrades are unsupported.
 
+## [0.6.1] — 2026-12-12
+
+A fix release for the operator's login. A login opened directly no longer ends on an error page:
+it lands where there is something to do, and the pages after the login share a navigation bar.
+**Nothing to do besides upgrading** — no configuration, data or token changes, so the signing key
+and the stored tokens carry over and connected clients stay connected. Pin the image by version
+and digest when you upgrade (README, Operations → Upgrades).
+
+### Fixed
+
+- **A direct login lands on the settings page.** A login that no page had sent the browser to —
+  opening `/.auth/login` directly — ended on `/`, which belongs to the protected proxy surface
+  and answered `{"error":"unauthorized"}`. The operator account (a password or passkey login)
+  now lands on `/.auth/settings`; an OIDC login, which may not open that page, lands on a short
+  signed-in view of `/.auth/login`. A login that a page sent to the login — the consent step of
+  a connecting client — still returns to that page. SPEC §1.12.
+- **The login page knows an existing session.** Opening `/.auth/login` while logged in no longer
+  shows the form again: the operator account goes to the settings page, any other session sees
+  the signed-in view. With OIDC as the only login and automatic selection on, this also ends the
+  loop through the provider that a second visit would have started.
+
+### Changed
+
+- **Navigation after the login.** The settings page and the signed-in view share a bar at the
+  top with the pages the session may open and "Log out"; the log-out link at the foot of the
+  settings page moved into it.
+
+### Security
+
+- **The login redirect is hardened.** A stored post-login target with a control character is
+  refused like any other unsafe target: browsers drop tabs and newlines from a URL, so such a
+  target could have pointed to another site. A session value of an unexpected type — the login
+  flag, the OIDC state — gets `401` or an error page instead of a panic on the request path, and
+  an empty OIDC state is refused. The gateway never writes such values into its signed session
+  cookie; the checks keep a later change from opening a gap.
+
 ## [0.6.0] — 2026-12-11
 
 A feature and security release. The gateway now refuses request paths with dot segments or
