@@ -66,10 +66,11 @@ the same way.
   import line is attributed to that commit — only the blank line it inserted before the own
   group, which no earlier commit has; without the flag the commit still shows (nothing is set
   in the git config). GitHub's blame view of such a file says that revisions are ignored.
-- [ ] AC-5 — Given the docs after F-046, then `CODING-STANDARDS.md` §11 names gci as the
+- [x] AC-5 — Given the docs after F-046, then `CODING-STANDARDS.md` §11 names gci as the
   formatter that enforces the groups, `CONTRIBUTING.md` says how to skip the reformat in a
   local `git blame`, and the rows for `.golangci.yml`, `justfile` and `CONTRIBUTING.md` in
-  `.claude/convention-overrides.md` name the change.
+  `.claude/convention-overrides.md` name the change. — proof: the changed lines in the three
+  files read; `just check` and the privacy lint green
 
 ### Edge cases
 
@@ -210,3 +211,22 @@ hash. `CODING-STANDARDS.md` §11 lists gci as mandatory, and the rows for `.gola
 **Deviation from plan:** none.
 
 **Findings:** none; the independent review had none either.
+
+### F-046b — done 2026-12-12
+
+**Implemented:** `.git-blame-ignore-revs` names the reformat commit by its full hash.
+`CONTRIBUTING.md`, Setup, gives the flag for a local blame and says why the file does not belong
+in the git config; the `CONTRIBUTING.md` row in `.claude/convention-overrides.md` names the note.
+
+**Verified locally (AC-4):** over the 61 files, `git blame` with the flag attributes no import
+line to the reformat commit, only the 61 blank lines it inserted; without the flag it shows 44
+import lines as well. With a wrong hash in the file the result is the same as without the flag,
+and git reports no error, so a typo there goes unnoticed. At the tag `v0.6.1` a plain blame
+works, and with `blame.ignoreRevsFile` set it aborts, as the note says.
+
+**Decisions:** none beyond the specification.
+
+**Deviation from plan:** none.
+
+**Findings:** none; the independent review had none either. Open: GitHub's blame view (AC-4),
+checked after the push.

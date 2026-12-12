@@ -1,0 +1,5 @@
+# Commits that only reformat code, so that git blame can skip them.
+# How to use this file locally: CONTRIBUTING.md, Setup.
+
+# F-046a: regroup the Go imports
+be77bf1b97bc65d67e15be15731526ee8710c386

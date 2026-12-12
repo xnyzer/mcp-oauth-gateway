@@ -44,7 +44,7 @@ with its reasons.
 
 _As of 2026-12-12._
 
-1. [F-046](F-046-group-the-projects-own-go-imports-separately.md) — the import groups are enforced and the tree is regrouped (F-046a); what is left is to hide that reformat from `git blame` (F-046b).
+1. [F-046](F-046-group-the-projects-own-go-imports-separately.md) — built; what is left is a look at GitHub's blame view after the push (AC-4).
 2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
 3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
 4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.

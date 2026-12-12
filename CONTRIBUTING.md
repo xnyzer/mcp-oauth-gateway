@@ -19,6 +19,16 @@ just check     # full gate: format check, lint, types, tests — must be green
 If you work with Claude Code, read `HOW-TO-CODE-WITH-CLAUDE.md` — it documents the
 project workflow and the coding-kit plugin skills this repo is built around.
 
+`.git-blame-ignore-revs` lists commits that only reformat code. GitHub's blame view skips
+them by itself; a local blame needs the file as a flag:
+
+```
+git blame --ignore-revs-file .git-blame-ignore-revs <path>
+```
+
+Do not set the file as `blame.ignoreRevsFile` in the git config: `git blame` then aborts on
+every checkout that does not have it yet, such as the tag `v0.6.1`. (F-046)
+
 ## License of contributions
 
 This project is licensed under **Apache-2.0** (see `LICENSE`). By submitting a
