@@ -85,17 +85,22 @@ ID is the ID of the persisted operator account.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given no stored target, when the operator logs in with the password or a passkey,
+- [x] AC-1 — Given no stored target, when the operator logs in with the password or a passkey,
   then the password login answers `302` to `/.auth/settings` and the passkey login returns
   `/.auth/settings` as its redirect; given the stored target `/.idp/auth/abc`, then both end
-  there instead.
-- [ ] AC-2 — Given no stored target, when an OIDC login completes, then the callback answers
+  there instead. — proof: `TestLoginWithoutAStoredTargetLandsOnTheDefault` and
+  `TestLoginWithAStoredTargetEndsThere` (password, passkey), `TestPasskeyEnrollmentAndLoginRoundTrip`
+- [x] AC-2 — Given no stored target, when an OIDC login completes, then the callback answers
   `302` to `/.auth/login`, and that page answers `200` with the signed-in view — no password
   form, no provider buttons, the navigation bar of AC-5; given the stored target
-  `/.idp/auth/abc`, then the callback ends there instead.
-- [ ] AC-3 — Given a stored target that fails normalisation (`//evil.example`,
+  `/.idp/auth/abc`, then the callback ends there instead. — proof:
+  `TestLoginWithoutAStoredTargetLandsOnTheDefault` and `TestLoginWithAStoredTargetEndsThere`
+  (oidc), `TestOIDCLoginLandsOnTheSignedInView`
+- [x] AC-3 — Given a stored target that fails normalisation (`//evil.example`,
   `/\evil.example`, `https://evil.example`), when any of the three logins completes, then it ends
   on the default target of its session kind (AC-1, AC-2) and never on `/` or the stored value.
+  — proof: `TestLoginWithAnUnsafeStoredTargetLandsOnTheDefault` (four unsafe targets for each of
+  the three logins), `TestSafeRedirectTarget`
 - [x] AC-4 — Given an authorized operator session, when it opens `/.auth/login`, then the answer
   is `302` to `/.auth/settings`; given an authorized session of another kind, then the answer is
   the signed-in view (`200`); given no authorized session, then the page shows the form as today,
@@ -290,3 +295,45 @@ the tree each turned the guarding test red.
   instead of the `401` a `false` flag gets. It now reads the flag like the login page does —
   `TestRequireAuthRefusesANonTrueFlag`. Found by the independent review; reachable only through a
   value the gateway never writes into its signed cookie.
+
+### F-034b — done 2026-12-12
+
+**Implemented:** A login without a usable stored target ends on the default target of the session
+kind it creates instead of `/`. `takeRedirectTarget` and `safeRedirectTarget` in
+`pkg/auth/login.go` take that fallback from the caller: the password login passes
+`passwordLoginTarget()` — the settings page with the user store, the signed-in view of
+`/.auth/login` without —, the passkey login the settings page, the OIDC callback the signed-in
+view. A stored target keeps priority. SPEC §1.12 states the default targets; `docs/VERIFICATION.md`
+gets a browser check for the landing page, the bar and "Log out". The tests in
+`pkg/auth/login_target_test.go` run all three logins without a stored target, with a valid one
+and with four unsafe ones; ten red probes in a copy of the tree each turned the guarding test red.
+
+**Decisions:**
+- A stored `/` stays a valid stored target: R6 is about the defaults, and no route behind
+  `RequireAuth` is `/`.
+- The passkey script of the login page no longer has a fallback of its own: it fell back to `/`
+  when the server's answer named no target, which never happens — unreachable code (§1), found
+  by the independent review.
+- The two new test files of F-034 group the project's own imports separately (§4); the rest of
+  the code base does not (last finding).
+
+**Deviation from plan:**
+- Of the two tests the plan expected to assert `/`, only the passkey test changed:
+  `TestAuthenticationFlow` asserts a stored `/` from its protected test route, which keeps
+  priority. `TestSafeRedirectTarget` changed instead, for the fallback parameter, with a fallback
+  of its own so that a hard-coded answer cannot pass.
+- A test for the password login without a user store (R2), which the plan did not name.
+
+**Findings:**
+- Fixed in this step, both found by the independent review, neither reachable through a value
+  the gateway writes:
+  - `safeRedirectTarget` let a control character through: browsers drop tabs and newlines from a
+    URL, so a stored `/<tab>/host` would have redirected to `//host`. Such a target now falls
+    back like any unsafe one, and SPEC §1.12 names the rule — `TestSafeRedirectTarget`, the
+    fourth unsafe target of `TestLoginWithAnUnsafeStoredTargetLandsOnTheDefault`.
+  - The OIDC callback asserted the session's state to a string without checking, so a value of
+    another type panicked on the request path, and an empty state would have matched a callback
+    without one. Both now render the error page — `TestOIDCCallbackRefusesAnUnusableState`.
+- 58 of the 65 Go files that import the project's own packages put them into the third-party
+  group; `CODING-STANDARDS.md` §4 asks for a group of their own, and goimports enforces it only
+  with `local-prefixes` → a feature of its own, on the operator's word.

@@ -216,7 +216,9 @@ func (a *AuthRouter) handleWebAuthnLoginFinish(c *gin.Context) {
 
 	session.Set(SessionKeyAuthorized, true)
 	session.Set(SessionKeyUserID, user.user.ID)
-	redirectURL := takeRedirectTarget(session)
+	// A passkey login is always the operator account: its default target is
+	// the settings page (F-034).
+	redirectURL := takeRedirectTarget(session, SettingsEndpoint)
 	if err := session.Save(); err != nil {
 		deny(err)
 		return

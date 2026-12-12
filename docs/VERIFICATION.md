@@ -132,6 +132,12 @@ Record each row pass/fail with evidence in `private/`.
 - [ ] (Optional, after passkey is confirmed) disable the password fallback in settings — the env
   `PASSWORD_HASH` stays as a rescue; deleting all passkeys auto-reactivates the password.
 
+**Landing page and navigation (F-034)** — a browser check:
+- [ ] Open `/.auth/login` directly and log in: the browser lands on `/.auth/settings`, not on `/`.
+- [ ] The bar at the top of the settings page shows "Settings" and "Log out"; opening
+  `/.auth/login` again while logged in goes straight back to the settings page.
+- [ ] "Log out" in the bar ends the session: `/.auth/settings` asks for the login again.
+
 **Claude — web connector first (easier to debug), then iOS:**
 - [ ] Add `https://<mcp.example.com>/<mcp-path>` as a **custom connector** in Claude web. Complete
   the OAuth flow (this exercises **real CIMD**): operator login → consent → connected.

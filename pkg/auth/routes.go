@@ -37,12 +37,15 @@ func (a *AuthRouter) SetupRoutes(router gin.IRouter) {
 	for _, provider := range a.providers {
 		router.GET(provider.RedirectURL(), func(c *gin.Context) {
 			session := sessions.Default(c)
-			state := session.Get(SessionKeyOAuthState)
-			if state == nil {
+			// Read without a type assertion, so a value of another type is an
+			// error page rather than a panic (§6). An empty state is refused
+			// too: it would match a callback that carries no state at all.
+			state, ok := session.Get(SessionKeyOAuthState).(string)
+			if !ok || state == "" {
 				a.renderError(c, errors.New("OAuth state is missing"))
 				return
 			}
-			token, err := provider.Exchange(c, state.(string))
+			token, err := provider.Exchange(c, state)
 			if err != nil {
 				a.renderError(c, err)
 				return
@@ -66,7 +69,10 @@ func (a *AuthRouter) SetupRoutes(router gin.IRouter) {
 					session.Set(SessionKeyUserInfo, string(userInfoJSON))
 				}
 			}
-			redirectTarget := takeRedirectTarget(session)
+			// An OIDC login is never the operator account, and only that
+			// account may open the settings page (SPEC §1.12): its default
+			// target is the signed-in view of the login page (F-034).
+			redirectTarget := takeRedirectTarget(session, LoginEndpoint)
 			if err := session.Save(); err != nil {
 				a.renderError(c, err)
 				return

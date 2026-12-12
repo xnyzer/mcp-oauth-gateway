@@ -22,8 +22,11 @@ import (
 )
 
 // TestSafeRedirectTarget covers the open-redirect guard: only same-origin
-// local paths survive; scheme-relative and absolute URLs fall back to "/".
+// local paths survive; scheme-relative and absolute URLs give way to the
+// fallback the caller passes (F-034), a value of its own here so that a
+// hard-coded answer could not pass.
 func TestSafeRedirectTarget(t *testing.T) {
+	const fallback = "/fallback-target"
 	cases := []struct {
 		in   string
 		want string
@@ -31,17 +34,22 @@ func TestSafeRedirectTarget(t *testing.T) {
 		{"/mcp", "/mcp"},
 		{"/app/callback?x=1", "/app/callback?x=1"},
 		{"/", "/"},
-		{"", "/"},
-		{"//evil.example.com", "/"},
-		{`/\evil.example.com`, "/"},
-		{"https://evil.example.com", "/"},
-		{"http://evil.example.com", "/"},
-		{"javascript:alert(1)", "/"},
-		{"evil.example.com", "/"},
+		{"", fallback},
+		{"//evil.example.com", fallback},
+		{`/\evil.example.com`, fallback},
+		{"https://evil.example.com", fallback},
+		{"http://evil.example.com", fallback},
+		{"javascript:alert(1)", fallback},
+		{"evil.example.com", fallback},
+		// Browsers drop tabs and newlines from a URL: each would turn into
+		// the scheme-relative "//evil.example.com".
+		{"/\t/evil.example.com", fallback},
+		{"/\n/evil.example.com", fallback},
+		{"/\r/evil.example.com", fallback},
 	}
 	for _, tc := range cases {
 		t.Run(tc.in, func(t *testing.T) {
-			require.Equal(t, tc.want, safeRedirectTarget(tc.in))
+			require.Equal(t, tc.want, safeRedirectTarget(tc.in, fallback))
 		})
 	}
 }

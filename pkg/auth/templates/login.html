@@ -197,7 +197,7 @@
             });
             if (!finishResp.ok) throw new Error("finish failed");
             const result = await finishResp.json();
-            window.location.href = result.redirect || "/";
+            window.location.href = result.redirect;
           } catch (err) {
             errorEl.textContent = "Passkey login failed";
             errorEl.hidden = false;

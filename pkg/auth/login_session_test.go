@@ -17,9 +17,10 @@ import (
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/models"
 	"github.com/xnyzer/mcp-oauth-gateway/pkg/repository"
-	"go.uber.org/mock/gomock"
 )
 
 // The login page with a session that is already logged in, the signed-in

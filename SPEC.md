@@ -414,8 +414,13 @@ defence-in-depth on top of `SameSite=Lax`. Form POSTs carry it in a hidden
 - Consent (`/.idp/auth/:ar_id`, §1.5) requires an authenticated session; it MUST re-verify
   the pending authorize request server-side (`ar_id` session mechanism).
 - A stored post-login redirect target MUST be normalised to a local path (it MUST start with
-  `/` and MUST NOT start with `//` or `/\`) at every login consumer — password, passkey and
-  OIDC callback alike.
+  `/`, MUST NOT start with `//` or `/\`, and MUST NOT contain a control character — browsers
+  drop tabs and newlines from a URL, so `/<tab>/host` would become `//host`) at every login
+  consumer — password, passkey and OIDC callback alike. Without a stored target, or when it fails normalisation, a login ends on
+  the **default target of the session kind it creates**: the operator account (a passkey login,
+  a password login with the user store) on `/.auth/settings`; any other session (an OIDC
+  login) on `/.auth/login`, which shows it the signed-in view. Default targets are constants of
+  the code, never taken from the request; `/` is none of them.
 
 **Operator account & bootstrap:** the gateway has exactly **one** persisted user
 (FR-4), created on the first successful password login. Its generated 64-character ID is the

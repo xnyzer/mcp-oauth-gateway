@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
@@ -132,7 +133,7 @@ func (a *AuthRouter) handleLoginPost(c *gin.Context) {
 	session := sessions.Default(c)
 	session.Set(SessionKeyAuthorized, true)
 	session.Set(SessionKeyUserID, subject)
-	redirectTarget := takeRedirectTarget(session)
+	redirectTarget := takeRedirectTarget(session, a.passwordLoginTarget())
 	if err := session.Save(); err != nil {
 		a.renderError(c, err)
 		return
@@ -140,27 +141,43 @@ func (a *AuthRouter) handleLoginPost(c *gin.Context) {
 	c.Redirect(http.StatusFound, redirectTarget)
 }
 
+// passwordLoginTarget is where a password login without a usable stored
+// target lands (F-034). With the user store the login is the operator
+// account, whose page is the settings page; without one there is no such
+// page, and the signed-in view of the login page answers instead.
+func (a *AuthRouter) passwordLoginTarget() string {
+	if a.users == nil {
+		return LoginEndpoint
+	}
+	return SettingsEndpoint
+}
+
 // takeRedirectTarget consumes the stored post-login redirect target and
 // normalises it to a safe local path. Only RequireAuth writes the value —
 // from a matched route — but the session value must never be able to become
-// an open redirect, even if that changes (SR-6 hardening).
-func takeRedirectTarget(session sessions.Session) string {
+// an open redirect, even if that changes (SR-6 hardening). A missing or
+// unsafe target yields fallback: the default target of the session kind
+// the login created, a constant of the caller, never request input (F-034).
+func takeRedirectTarget(session sessions.Session, fallback string) string {
 	stored, ok := session.Get(SessionKeyRedirectURL).(string)
 	if !ok || stored == "" {
-		return "/"
+		return fallback
 	}
 	session.Delete(SessionKeyRedirectURL)
-	return safeRedirectTarget(stored)
+	return safeRedirectTarget(stored, fallback)
 }
 
 // safeRedirectTarget returns stored if it is a same-origin local path —
 // starting with a single "/" and not "//" or "/\", both of which browsers
-// resolve as scheme-relative (cross-origin) URLs — otherwise "/".
-func safeRedirectTarget(stored string) string {
+// resolve as scheme-relative (cross-origin) URLs — otherwise fallback. A
+// control character makes it unsafe too: browsers drop tabs and newlines
+// from a URL, so "/\t/host" would arrive as "//host", another origin.
+func safeRedirectTarget(stored, fallback string) string {
 	if !strings.HasPrefix(stored, "/") ||
 		strings.HasPrefix(stored, "//") ||
-		strings.HasPrefix(stored, `/\`) {
-		return "/"
+		strings.HasPrefix(stored, `/\`) ||
+		strings.ContainsFunc(stored, unicode.IsControl) {
+		return fallback
 	}
 	return stored
 }

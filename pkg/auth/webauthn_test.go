@@ -214,7 +214,9 @@ func TestPasskeyEnrollmentAndLoginRoundTrip(t *testing.T) {
 	require.Equal(t, http.StatusOK, finishResp.StatusCode)
 	var result map[string]string
 	require.NoError(t, json.NewDecoder(finishResp.Body).Decode(&result))
-	require.Equal(t, "/", result["redirect"])
+	// No stored target: a passkey login is the operator account and lands on
+	// its settings page (F-034).
+	require.Equal(t, SettingsEndpoint, result["redirect"])
 
 	// The session is authorized as the persisted user: the settings page
 	// (requireOwnUser) is reachable, proving sub == user.ID.
