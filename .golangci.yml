@@ -22,3 +22,12 @@ formatters:
   enable:
     - gofmt
     - goimports
+    - gci
+  settings:
+    # Project: the three import groups of CODING-STANDARDS.md §4. localmodule
+    # takes the project's own module path from go.mod.
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule

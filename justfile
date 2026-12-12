@@ -21,7 +21,7 @@ lint:
     go vet ./...
     golangci-lint run
 
-# Auto-format (gofmt + goimports via golangci-lint)
+# Auto-format (gofmt + goimports + gci via golangci-lint)
 format:
     golangci-lint fmt
 

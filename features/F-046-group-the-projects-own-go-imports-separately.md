@@ -2,7 +2,7 @@
 id: F-046
 title: Group the project's own Go imports separately
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-12
 done:
@@ -46,15 +46,21 @@ the same way.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the tree after F-046, when `golangci-lint fmt --diff` runs, then it prints
+- [x] AC-1 — Given the tree after F-046, when `golangci-lint fmt --diff` runs, then it prints
   nothing, and every Go file that imports the project's own packages lists them in a group of
-  their own after the third-party group.
-- [ ] AC-2 — Given a Go file with an own import inside the third-party or the standard-library
+  their own after the third-party group. — proof: a second formatter run prints nothing; a
+  separate script that does not use gci finds 0 files with mixed groups (61 before);
+  `just check` green
+- [x] AC-2 — Given a Go file with an own import inside the third-party or the standard-library
   group, when `just check` runs, then it fails with a gci finding that names the file, and
-  `just format` regroups it; a file with correct groups gives no finding.
-- [ ] AC-3 — Given the reformat commit, when it is inspected, then it changes only Go files, and
+  `just format` regroups it; a file with correct groups gives no finding. — proof: red probe in
+  a scratch copy, one own import in the third-party group and one in the standard-library group →
+  `just check` fails and names exactly those two files; `just format` restores both byte for byte
+- [x] AC-3 — Given the reformat commit, when it is inspected, then it changes only Go files, and
   only import lines and blank lines inside import blocks; at that commit, with the
-  `.golangci.yml` from before F-046, `just check` is green.
+  `.golangci.yml` from before F-046, `just check` is green. — proof: `be77bf1` holds 61 Go files,
+  a line filter finds only import and blank lines, no import line is lost; `just check` green in
+  a scratch clone with the old `.golangci.yml`
 - [ ] AC-4 — Given `.git-blame-ignore-revs` names the reformat commit, when
   `git blame --ignore-revs-file .git-blame-ignore-revs` runs on a reformatted file, then no
   import line is attributed to that commit — only the blank line it inserted before the own
@@ -186,3 +192,21 @@ too.
   `.golangci.yml`, the Formatting line of the `go-lang` fragment; text only, nothing is sent.
 
 No new tool, endpoint, config value or dependency: gci ships with the pinned golangci-lint.
+
+## History
+
+### F-046a — done 2026-12-12
+
+**Implemented:** `.golangci.yml` enables gci with the sections `standard`, `default` and
+`localmodule`, next to gofmt and goimports. `just format`, the pre-commit hook, `just check` and
+CI all read that file, so the import groups are enforced without a change to the hook or the
+workflow. One formatter run regrouped 61 Go files. That reformat is a commit of its own,
+`be77bf1b97bc65d67e15be15731526ee8710c386`; it must not be rewritten, because F-046b names its
+hash. `CODING-STANDARDS.md` §11 lists gci as mandatory, and the rows for `.golangci.yml` and
+`justfile` in `.claude/convention-overrides.md` give the reason.
+
+**Decisions:** none beyond the specification.
+
+**Deviation from plan:** none.
+
+**Findings:** none; the independent review had none either.
