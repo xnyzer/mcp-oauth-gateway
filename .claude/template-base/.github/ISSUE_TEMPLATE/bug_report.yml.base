@@ -52,7 +52,7 @@ body:
     attributes:
       label: Environment
       description: OS and runtime version, if relevant. Use "N/A" otherwise.
-      placeholder: e.g. macOS 15.5, Node 24
+      placeholder: e.g. operating system and version, runtime or toolchain and version
 
   - type: textarea
     id: logs

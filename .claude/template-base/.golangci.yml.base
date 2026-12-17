@@ -7,3 +7,13 @@ formatters:
   enable:
     - gofmt
     - goimports
+    - gci
+  settings:
+    # Import groups: standard library, third-party, the project's own packages. gci reads
+    # the module path from go.mod, so golangci-lint must start inside the Go module: in the
+    # folder of go.mod or below it.
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule

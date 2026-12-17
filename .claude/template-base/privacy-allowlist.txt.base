@@ -1,0 +1,28 @@
+# Privacy allowlist — exact values the privacy lint (scripts/privacy-lint.sh) lets pass.
+#
+# The lint blocks commits that contain absolute local paths, IP addresses or email
+# addresses; its header lists the rules and the documentation values it allows anyway.
+# When such a value is legitimate in this project — the network address of a private
+# range in a documented list of blocked ranges, a placeholder path in the docs, the
+# project's public contact address, the user of a git server in a clone URL — add it
+# below:
+#
+#   allow <value> <reason…>   <value> exactly as the lint reports it: an IP address,
+#                             an email address or a local path such as /home/<name>.
+#                             The reason is required — say why the value is fine.
+#
+# A value passes in every file. Ranges and patterns are not allowed (no *, no prefix
+# length such as /8): each value is a conscious, documented decision, and a line the lint
+# cannot read blocks every commit until it is fixed. Project-private terms do not belong
+# here; they go to the gitignored private/blocklist.txt.
+#
+# Git addresses: the SSH users of GitHub, GitLab.com, Codeberg and Azure DevOps
+# (git@github.com and the like) pass without a line. Typical lines are the SSH user of a
+# self-hosted git server (git@<host>) and the organization in an Azure DevOps clone URL
+# (<org>@dev.azure.com, <org>@vs-ssh.visualstudio.com). An address counts as a whole:
+# the lint reports an SSH alias as git@<host>-<name>, and a line for git@<host> does not
+# free it. A user with a password in front of the @ (<user>:<password>@<host>) is never
+# allowed — credentials do not belong in the repository.
+#
+# /update-conventions merges this file as a list: lines you add here are kept.
+# template:union

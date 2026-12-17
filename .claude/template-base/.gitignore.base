@@ -1,3 +1,6 @@
+# /update-conventions merges this file as a list: lines you add here are kept.
+# template:union
+
 # OS / editor
 .DS_Store
 
@@ -8,6 +11,15 @@ AUDIT-RESULTS.md
 # Env files — only the example is tracked
 .env*
 !.env.example
+
+# Key material — certificates, private keys, key stores. A public certificate (e.g. a
+# test fixture) still goes in with `git add -f <file>` or a `!<path>` line below.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # Private material (see private/README.md)
 private/*

@@ -21,7 +21,7 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - run: just setup
       - run: just check
-  # module:ci-jobs — stack modules append additional jobs below this line
+  # module:ci-jobs — stack modules and standards fragments append their jobs below this line
 
   # -- Project jobs (beyond just check) ---------------------------------------
 

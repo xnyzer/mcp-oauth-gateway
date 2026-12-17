@@ -7,17 +7,26 @@
 #
 #   allow <license>              a license as the tools report it: an SPDX id (MIT,
 #                                Apache-2.0) or an older name (MIT License). The rest
-#                                of the line is the name, compared exactly.
+#                                of the line is the name, compared exactly except that
+#                                repeated spaces count as one. It may also stand in one
+#                                pair of brackets.
 #   except <package> <reason…>   this package passes whatever its license says. The
 #                                reason is required — say why the deviation is fine.
 #
 # Expressions: with OR one allowed alternative is enough; with AND every part must be
 # allowed, and so must every name in a list separated by "; " (how Python packages
-# list several licenses). WITH clauses and nested brackets pass only when the whole
-# text is allowed here. A package without a recognised license fails.
+# list several licenses). AND binds tighter than OR; brackets may nest up to 20 levels.
+# Operators are all upper or all lower case: if an expression has AND or OR in upper
+# case, "and" and "or" belong to the names. A license with an exception, such as
+# "Apache-2.0 WITH LLVM-exception", is one name and needs its own line here. A package
+# without a recognised license fails. So does an expression with a missing name,
+# unbalanced brackets or a misplaced WITH, even if another alternative is allowed.
 #
 # Copyleft: GPL, AGPL and LGPL are not allowed (CODING-STANDARDS.md § 8), MPL is. Add a
 # license or an exception below as a conscious, documented decision.
+#
+# /update-conventions merges this file as a list: lines you add here are kept.
+# template:union
 
 # Permissive licenses, SPDX ids
 allow 0BSD
@@ -32,8 +41,12 @@ allow MIT
 allow MIT-0
 allow PSF-2.0
 allow Python-2.0
+allow Unicode-3.0
 allow Unlicense
 allow Zlib
+
+# A permissive license with an exception that only adds permissions
+allow Apache-2.0 WITH LLVM-exception
 
 # Weak copyleft limited to the library's own files
 allow MPL-2.0

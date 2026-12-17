@@ -49,11 +49,8 @@ services) — adjust to the project's architecture. -->
 
 ## Supported versions
 
-| Version | Supported |
-|---------|-----------|
-| pre-release (no tagged release yet) | latest `main` only |
-
-This table will be updated once the project has tagged releases.
+Security fixes go into the latest release only — before the first tagged release, into
+`main`. Older releases get no fixes; update to the latest release to receive them.
 
 ## Safe harbor
 

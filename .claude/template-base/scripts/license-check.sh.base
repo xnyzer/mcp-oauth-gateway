@@ -8,14 +8,19 @@
 # `just license-check` writes it (`-` reads standard input). POLICY defaults to
 # `license-policy.txt`; its header explains the lines `allow` and `except`.
 #
-# A package passes when an `except` line names it, or when its license is allowed:
-#   - the whole text is an `allow` line, or
+# A package passes when an `except` line names it, or when its license is allowed
+# (repeated spaces count as one):
+#   - the whole text is an `allow` line, also inside one pair of brackets, or
 #   - a list separated by "; " (how Python packages name several licenses): every name
 #     is an `allow` line — names may contain brackets, like "Mozilla Public License 2.0
 #     (MPL 2.0)";
-#   - an SPDX expression (outer brackets ignored): with OR one alternative is allowed,
-#     within an alternative every part joined by AND; nested brackets or WITH clauses
-#     pass only as a whole allowed text (fail closed).
+#   - an SPDX expression: with OR one alternative is allowed, with AND every part; AND
+#     binds tighter, brackets may nest up to 20 levels. A name is all text between
+#     operators and brackets ("MIT License"); "<license> WITH <exception>" is one name,
+#     too, and needs its own `allow` line. Operators are all upper or all lower case: if
+#     an expression has AND or OR in upper case, "and" and "or" belong to the names.
+#     A missing name, unbalanced brackets or a misplaced WITH fail the whole expression.
+# Anything else fails (fail closed).
 #
 # Every finding is reported, then a summary. Exit 0 when all packages pass, 1 on a
 # finding (a license that is not allowed, an `except` without a reason, an unknown
@@ -38,30 +43,106 @@ if [ "$list" != - ] && [ ! -r "$list" ]; then
 fi
 
 awk -v policy="$policy" '
-function trim(s) { sub(/^[ \t\r]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
+# Trims S and turns every run of spaces inside it into one space.
+function normalize(s) {
+  gsub(/[ \t\r]+/, " ", s)
+  sub(/^ /, "", s)
+  sub(/ $/, "", s)
+  return s
+}
 
-# Every part of TEXT split at SEP must be an allowed name.
-function all_allowed(text, sep,    n, parts, i) {
-  n = split(text, parts, sep)
-  for (i = 1; i <= n; i++) if (!(trim(parts[i]) in allowed)) return 0
+# Every name of a list separated by "; " must be allowed.
+function all_allowed(text,    n, names, i) {
+  n = split(text, names, "; ")
+  for (i = 1; i <= n; i++) if (!(normalize(names[i]) in allowed)) return 0
   return 1
 }
 
-function passes(lic,    n, alts, i) {
-  if (lic in allowed) return 1
-  if (index(lic, "; ")) return all_allowed(lic, "; ")
-  if (lic ~ /^\(.*\)$/) {
-    lic = substr(lic, 2, length(lic) - 2)
-    if (lic in allowed) return 1
+# Reads LIC as an SPDX expression. The functions below read it word by word: each starts
+# at tok[pos], moves pos behind what it has read and returns 1 when that part is allowed.
+# A syntax error sets malformed, and the whole expression fails.
+function expression(lic,    ok) {
+  lower = (lic !~ /(^|[ ()])(AND|OR)([ ()]|$)/)
+  gsub(/[()]/, " & ", lic)
+  ntok = split(lic, tok, " ")
+  pos = 1
+  depth = 0
+  malformed = 0
+  ok = any_of()
+  return ok && !malformed && pos > ntok
+}
+
+# The next word is SYMBOL: a bracket, or an operator in the case this expression uses.
+function at(symbol) {
+  return pos <= ntok && tok[pos] == (lower ? tolower(symbol) : symbol)
+}
+
+function any_of(    ok) {
+  ok = all_of()
+  while (at("OR")) {
+    pos++
+    if (all_of()) ok = 1
   }
-  if (lic ~ /[()]/ || lic ~ / WITH /) return 0
-  n = split(lic, alts, / OR /)
-  for (i = 1; i <= n; i++) if (all_allowed(alts[i], " AND ")) return 1
+  return ok
+}
+
+function all_of(    ok) {
+  ok = operand()
+  while (at("AND")) {
+    pos++
+    if (!operand()) ok = 0
+  }
+  return ok
+}
+
+# A bracketed expression or a name. The limit keeps absurd nesting from crashing awk.
+function operand(    ok) {
+  if (!at("(")) return license_name()
+  depth++
+  if (depth > MAX_DEPTH) { malformed = 1; return 0 }
+  pos++
+  ok = any_of()
+  if (!at(")")) { malformed = 1; return 0 }
+  pos++
+  depth--
+  return ok
+}
+
+# WITH joins one license and one exception: it stands only once and never at an end.
+function misplaced_with(text,    n, words, i, seen) {
+  n = split(text, words, " ")
+  for (i = 1; i <= n; i++) {
+    if (words[i] != "WITH" && words[i] != "with") continue
+    seen++
+    if (i == 1 || i == n || seen > 1) return 1
+  }
   return 0
 }
 
+function license_name(    text) {
+  text = ""
+  while (pos <= ntok && !at("AND") && !at("OR") && !at("(") && !at(")")) {
+    text = (text == "" ? "" : text " ") tok[pos]
+    pos++
+  }
+  if (text in allowed) return 1
+  if (text == "" || misplaced_with(text)) malformed = 1
+  sub(/ with /, " WITH ", text)
+  return (text in allowed)
+}
+
+function passes(lic) {
+  if (lic in allowed) return 1
+  if (index(lic, "; ")) return all_allowed(lic)
+  # One allowed name in brackets, also when the name itself contains brackets.
+  if (lic ~ /^\(.*\)$/ && (substr(lic, 2, length(lic) - 2) in allowed)) return 1
+  return expression(lic)
+}
+
+BEGIN { MAX_DEPTH = 20 }
+
 FILENAME == policy {
-  line = trim($0)
+  line = normalize($0)
   if (line == "" || line ~ /^#/) next
   if ($1 == "allow" && NF >= 2) {
     sub(/^allow[ \t]+/, "", line)
@@ -79,15 +160,15 @@ FILENAME == policy {
 }
 
 {
-  if (trim($0) == "") next
+  if (normalize($0) == "") next
   tab = index($0, "\t")
   if (tab == 0) {
     printf "list line %d has no tab: %s\n", FNR, $0
     bad++
     next
   }
-  pkg = trim(substr($0, 1, tab - 1))
-  lic = trim(substr($0, tab + 1))
+  pkg = normalize(substr($0, 1, tab - 1))
+  lic = normalize(substr($0, tab + 1))
   checked++
   if (pkg in excepted) next
   if (!passes(lic)) {

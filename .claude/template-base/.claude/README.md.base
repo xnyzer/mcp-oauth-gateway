@@ -67,7 +67,9 @@ The base snapshot: the pure template version of every managed file at the last s
 `<file>.base` (the suffix keeps tools from picking the copies up). `/update-conventions`
 merges three-way against it, so your own additions to managed files survive template
 updates. Generated — never edit it by hand. To see what this project changed in a
-managed file: `git diff --no-index .claude/template-base/<file>.base <file>`.
+managed file: `git diff --no-index .claude/template-base/<file>.base <file>`. Parts of a
+template change you deferred in an update are left out of the base, so the next update
+offers them again; `<file>.deferred` lists them with date and reason.
 
 ## skills/
 

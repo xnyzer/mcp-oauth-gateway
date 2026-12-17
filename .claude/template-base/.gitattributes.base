@@ -1,3 +1,6 @@
+# /update-conventions merges this file as a list: lines you add here are kept.
+# template:union
+
 * text=auto eol=lf
 
 # Base snapshot of the template (managed by /update-conventions) — collapsed in diffs

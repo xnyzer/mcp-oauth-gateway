@@ -7,6 +7,10 @@
 just = "1"
 lefthook = "2"
 gitleaks = "8"
+# Workflow lint for `just check` (scripts/workflow-lint.sh); actionlint runs shellcheck
+# on the run: steps, so both come from here, locally and in CI.
+actionlint = "1"
+shellcheck = "0.11"
 go = "1.27"
 golangci-lint = "2"
 "go:github.com/google/go-licenses/v2" = "2"

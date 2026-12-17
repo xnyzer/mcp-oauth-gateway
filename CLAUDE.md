@@ -63,19 +63,31 @@ scan of the release image watch the dependencies, CodeQL the code (F-032).
   - Code comments & docstrings: **English**
   - Commit-message prose: **English**
   - README & public docs: **English**
+<!-- /section:claude-conventions -->
+
+<!-- section:claude-git -->
 - Git: **Conventional Commits** (tokens English), prose in English,
   imperative mood; body ends with
   `Co-Authored-By: Claude <noreply@anthropic.com>`. Commit email = **GitHub noreply**
   (verify `git config user.email`; fix via `gh api user`). **Never auto-commit — ask first.**
+<!-- /section:claude-git -->
+
+<!-- section:claude-license -->
 - License: **Apache-2.0**; dependencies must be permissive-licensed (no GPL, AGPL
   or LGPL; MPL is fine) — deviations only as a conscious decision, recorded with its
   reason in `license-policy.txt`.
+<!-- /section:claude-license -->
+
+<!-- section:claude-toolchain -->
 - Toolchain: **mise + just + lefthook** are mandatory; all checks run via **`just check`**
   and it must be green before any commit.
+<!-- /section:claude-toolchain -->
+
+<!-- section:claude-privacy -->
 - Secrets and private material never enter the tree; operational internals go to
   `private/` (gitignored). Living docs stay free of private info (names, customers, local
   paths, IPs) — the project must remain publishable at any time.
-<!-- /section:claude-conventions -->
+<!-- /section:claude-privacy -->
 - Git author: `xnyzer <12890660+xnyzer@users.noreply.github.com>`.
 - **MPL-2.0 is accepted only where unavoidable** (e.g. transitive via Ory Fosite) — stricter
   than the licence rule above.

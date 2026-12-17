@@ -62,10 +62,8 @@ Out of scope (please report upstream):
 
 ## Supported versions
 
-| Version | Supported |
-|---------|-----------|
-| latest 0.x release | ✅ |
-| older releases | ❌ — upgrade to the latest release |
+Security fixes go into the latest release only — before the first tagged release, into
+`main`. Older releases get no fixes; update to the latest release to receive them.
 
 Dependencies are monitored via Dependabot alerts and security updates, a weekly `govulncheck`
 CI run, and a weekly scan of the latest release image's OS packages (Grype); CodeQL analyses

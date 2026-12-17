@@ -22,6 +22,8 @@ for good: the skills stop offering that stack module or standards fragment. The 
 column says what the project does instead — e.g. Python as a tool language with a
 hand-built toolchain instead of the python module. `tool:NAME` does the same for a tool
 the template has no convention for: the skills stop proposing it to the template.
+`setting:repo-protection` declines the repository protection on GitHub (rulesets and
+immutable releases) for good: `/update-conventions` stops offering it.
 
 Since is the date a row was added (`YYYY-MM-DD`).
 
