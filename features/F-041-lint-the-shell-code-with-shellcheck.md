@@ -2,7 +2,7 @@
 id: F-041
 title: Lint the shell code with shellcheck
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-10
 done:
@@ -57,14 +57,21 @@ scripts and the workflows, and the rule that every tool is pinned in `mise.toml`
   list names yet — when `just check` runs, then it fails and names the file, the line and
   the rule. Negative: a project script with a finding of one of the three excluded rules
   (SC2016, `$` in single quotes) fails `just check` too; the exception does not reach it.
-- [ ] AC-3 — Given a `run:` step in a workflow with a shellcheck finding (SC2086), when
+- [x] AC-3 — Given a `run:` step in a workflow with a shellcheck finding (SC2086), when
   `just check` runs, then `scripts/workflow-lint.sh` fails and names the workflow, the
   line and the rule; in CI the same runs in the job `check`, with actionlint and
-  shellcheck installed from `mise.lock`.
-- [ ] AC-4 — Given `.github/workflows/ci.yml` after the change, then it has the jobs
+  shellcheck installed from `mise.lock`. — proof: on 2026-12-18 a temporary
+  `.github/workflows/probe.yml` with the `run:` step `echo $x` made `just check` fail at
+  `sh scripts/workflow-lint.sh` with `probe.yml:9:9 … SC2086:info`, exit 1; removed,
+  `just check` green. CI: the job `check` of the run for 5b5ff5a installed actionlint
+  1.7.12 and shellcheck 0.11.0 through mise and ran `sh scripts/workflow-lint.sh`, green.
+- [x] AC-4 — Given `.github/workflows/ci.yml` after the change, then it has the jobs
   `check` and `image-build` and no job `workflow-lint`, and actionlint with shellcheck
   passes over it. Negative: nothing in the repository installs actionlint outside mise —
-  a search for `actionlint@` finds nothing.
+  a search for `actionlint@` finds nothing. — proof: on 2026-12-18 `ci.yml` has the jobs
+  `check` and `image-build` only; `just check` green, its `workflow-lint.sh` runs
+  actionlint with shellcheck over it; `git grep -n "actionlint@" -- ':!features/'` finds
+  nothing — the hits inside `features/` are records (F-013's history, this file's text).
 - [ ] AC-5 — Given the build is done, then `private/template-migration/proposals.md` holds a
   proposal to the kit that `just check` lints `scripts/*.sh` with shellcheck, naming the
   three false positives with file, line and rule; nothing is sent.
@@ -204,3 +211,26 @@ and actionlint are pinned since the conventions sync. Rejected:
   `private/template-migration/proposals.md` — `just check` lints `scripts/*.sh` with
   shellcheck, with the three false positives by file, line and rule; nothing is sent.
 - Fulfils AC-1, AC-2 and AC-5.
+
+## History
+
+### F-041a — done 2026-12-18
+
+**Implemented:** The CI job `workflow-lint` is gone from `.github/workflows/ci.yml`. It
+installed actionlint 1.7.12 with `go install`, outside `mise.toml`, and ran it with
+shellcheck turned off. The job `check` covers it: `just check` runs
+`scripts/workflow-lint.sh`, actionlint with shellcheck over every workflow, both from
+`mise.lock`. CI now runs the jobs `check` and `image-build`, and the registry row for
+`ci.yml` names `image-build` as the only project job.
+
+**Decisions:** AC-4's search for `actionlint@` cannot come back empty, because F-013's
+history and this file's own text name the string. The proof leaves `features/` out, and
+the criterion keeps its wording (the operator's decision).
+
+**Deviation from plan:** none.
+
+**Findings:** The independent review found that the `ci.yml` row, rewritten in this step,
+missed a deviation that was there before: the template job pins `jdx/mise-action` at
+v5.5.0 (Dependabot, F-040), the template at v5.3.0. The row now names it, as the
+`codeql.yml` row does for its pins. Its second finding, the AC-4 search, is the decision
+above. No new task.

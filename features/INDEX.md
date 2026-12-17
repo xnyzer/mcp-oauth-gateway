@@ -61,7 +61,7 @@ _As of 2026-12-18._
 |----|-------|--------|------|
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
-| [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | PLANNED |  |
+| [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | IN-PROGRESS |  |
 
 ### Closed
 
