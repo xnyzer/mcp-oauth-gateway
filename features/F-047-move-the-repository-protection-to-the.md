@@ -2,7 +2,7 @@
 id: F-047
 title: Move the repository protection to the kit's rulesets
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-17
 done:
@@ -51,20 +51,30 @@ stay on — and at no moment are the refs unprotected.
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the repository, when the kit's `repo-protection.sh check` reads it, then
+- [x] AC-1 — Given the repository, when the kit's `repo-protection.sh check` reads it, then
   `coding-kit-default-branch` and `coding-kit-release-tags` are `active`, immutable releases
   are `enabled`, the result is `protection active`, and no `other` line is left. Negative:
   before the change the same check reports `partial` with `other main` and
-  `other release tags` (read 2026-12-17).
-- [ ] AC-2 — Given `main`, when GitHub's effective rules for the branch are read
+  `other release tags` (read 2026-12-17). — proof: `repo-protection.sh check` on 2026-12-17:
+  before, `partial` with `other main` and `other release tags`; after the deletion,
+  `coding-kit-default-branch` and `coding-kit-release-tags` `active`, `immutable-releases
+  enabled`, `protection active`, no `other` line.
+- [x] AC-2 — Given `main`, when GitHub's effective rules for the branch are read
   (`gh api repos/{owner}/{repo}/rules/branches/main`), then `deletion` and `non_fast_forward`
   apply, each from the ruleset ID of `coding-kit-default-branch` and from no other ruleset.
-  Negative: before the change both come from the ruleset `main` (ID 29289875).
-- [ ] AC-3 — Given the kit's tag ruleset `active`, when it is switched to `disabled`, then
+  Negative: before the change both come from the ruleset `main` (ID 29289875). — proof:
+  `gh api …/rules/branches/main` on 2026-12-17: before, both rules from 29289875; with both
+  pairs in force, from 29855323 and 29289875; after the deletion, `deletion` and
+  `non_fast_forward` from 29855323 only — the ID of `coding-kit-default-branch` in
+  `gh api …/rulesets`.
+- [x] AC-3 — Given the kit's tag ruleset `active`, when it is switched to `disabled`, then
   `check` no longer reports `protection active` but names `coding-kit-release-tags` as
   differing in its enforcement; when `repo-protection.sh apply` runs, the ruleset is `active`
   again and `check` reports `protection active`. The step runs while the old pair still holds,
-  so the tags are never unprotected.
+  so the tags are never unprotected. — proof: on 2026-12-17, while `main` and `release tags`
+  still held, `coding-kit-release-tags` was switched to `disabled` through the API; `check`
+  reported `differs enforcement=disabled` and `protection partial`; `apply` reported
+  `updated coding-kit-release-tags` and `protection active`; a second `check` read `active`.
 - [ ] AC-4 — Given `CONTRIBUTING.md`, then it carries the kit's "Repository protection"
   section and its sentence at the force-push ("Commit email policy"), with `repo-protection`
   in `OPTIONAL` and the base set by the conventions sync; "Releases" points to that section
@@ -173,3 +183,24 @@ the block and `OPTIONAL` by hand — that skips the base the sync sets.
 
 **Detection:** no new framework, dependency, language or tool — skipped.
 **Endpoints, config, dependencies:** none.
+
+## History
+
+### F-047a — done 2026-12-17
+
+**Implemented:** The plugin's `repo-protection.sh apply` created `coding-kit-default-branch`
+(ID 29855323: `~DEFAULT_BRANCH`, `deletion`, `non_fast_forward`) and `coding-kit-release-tags`
+(ID 29855325: `refs/tags/v*`, `deletion`, `update`), both `active` without bypass actors and
+read back — the same settings as the old pair. With both pairs in force, the AC-3 sequence ran
+on the kit's tag ruleset. Then the old rulesets `main` (29289875) and `release tags`
+(29290512) were deleted through the API; their settings stay on record in F-039. Immutable
+releases were on already and stay on; the 14 release tags on GitHub are unchanged. No
+repository file changed — `CONTRIBUTING.md` names the old rulesets until F-047b.
+
+**Decisions:** Each change on GitHub ran with the operator's go: creating the kit pair, the
+AC-3 sequence, and each deletion. The deletion ran only behind a `check` that read the kit
+pair `active` (EC-1), so the refs were never unprotected.
+
+**Deviation from plan:** none.
+
+**Findings:** none; the independent review had none either.
