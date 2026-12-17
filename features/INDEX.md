@@ -46,11 +46,12 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-_As of 2026-12-12._
+_As of 2026-12-17._
 
-1. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
-2. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-3. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+1. [F-047](F-047-move-the-repository-protection-to-the.md) — the protection under the kit's names, so every conventions sync checks it; small, and the next sync asks again until it is done.
+2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
+3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -62,6 +63,7 @@ _As of 2026-12-12._
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
+| [F-047](F-047-move-the-repository-protection-to-the.md) | Move the repository protection to the kit's rulesets | BACKLOG |  |
 
 ### Closed
 
@@ -112,7 +114,7 @@ _As of 2026-12-12._
 | [F-008](F-008-create-the-hard-fork-of-sigbit-mcp-auth.md) | Create the hard fork of sigbit/mcp-auth-proxy | DONE | 2026-06-25 |
 <!-- /features-index -->
 
-next-feature: F-047
+next-feature: F-048
 
 ## Reading note
 
