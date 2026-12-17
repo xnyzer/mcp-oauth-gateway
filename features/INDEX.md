@@ -46,12 +46,11 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-_As of 2026-12-17._
+_As of 2026-12-18._
 
-1. [F-047](F-047-move-the-repository-protection-to-the.md) — the protection under the kit's names, so every conventions sync checks it; small, and the next sync asks again until it is done.
-2. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
-3. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-4. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+1. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — no shell code is checked by shellcheck, neither the scripts nor the workflows' `run:` steps; after a full conventions sync to the current template, then planned anew on that base.
+2. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+3. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -63,12 +62,12 @@ _As of 2026-12-17._
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
 | [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | BACKLOG |  |
-| [F-047](F-047-move-the-repository-protection-to-the.md) | Move the repository protection to the kit's rulesets | IN-PROGRESS |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-047](F-047-move-the-repository-protection-to-the.md) | Move the repository protection to the kit's rulesets | DONE | 2026-12-18 |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | DONE | 2026-12-12 |
 | [F-046](F-046-group-the-projects-own-go-imports-separately.md) | Group the project's own Go imports separately | DONE | 2026-12-12 |
 | [F-039](F-039-protect-main-and-the-release-tags-with.md) | Protect main and the release tags with rulesets and immutable releases | DONE | 2026-12-11 |

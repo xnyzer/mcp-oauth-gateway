@@ -44,7 +44,8 @@ This repository's history may be public. Commit emails must use the GitHub norep
 
 Do not use a private or corporate email address. If a real email slips into history, it
 has to be scrubbed with `git filter-repo` and force-pushed — preventing is far cheaper
-than cleaning, and the force-push needs the `main` ruleset switched off (see Releases).
+than cleaning.
+The repository protection below blocks that force-push; take its emergency path.
 
 ## Commit messages
 
@@ -69,6 +70,22 @@ with a reason; ranges and prefix lengths are refused.
 
 Follow `CODING-STANDARDS.md` — it is the binding reference, including the stack-specific
 section at the end. Run `just check` before committing.
+
+## Repository protection
+
+Two rulesets without bypass protect the history: `coding-kit-default-branch` keeps the
+default branch from being deleted or force-pushed, `coding-kit-release-tags` keeps tags
+`v*` from being deleted or moved — creating one stays allowed. Releases published since
+the protection was set up are immutable: their tag and assets cannot change.
+
+- **A broken release** is never replaced: fix it and publish the next patch version.
+- **Emergency** (maintainers only, e.g. a secret in the history): rotate the secret
+  first. Then set the rulesets that block the fix to *Disabled* (Settings → Rules →
+  Rulesets) — a history rewrite needs both, since it also moves the tags of rewritten
+  commits —, do the fix, and set them back to *Active* right away; the next run of
+  `/coding-kit:update-conventions` checks that both rulesets are active again. The tag
+  of an immutable release stays fixed even then: only deleting the release frees it, and
+  its name can never be used again.
 
 ## Pull requests
 
@@ -132,29 +149,27 @@ GitHub release with the version's changelog section as its text.
 4. **Verify:** once the workflow is green, `gh release verify vX.Y.Z` passes, and GHCR carries
    both tags for linux/amd64 and linux/arm64.
 
-**What is protected.** Two rulesets hold for everyone, the maintainer included: `main` cannot be
-force-pushed or deleted, and a `v*` tag cannot be moved or deleted. Pushing to `main` and
-creating a new tag work as before. Releases published after 0.5.2 are immutable: once out,
-their tag and files are locked — the title and notes stay editable — and GitHub signs an
-attestation that `gh release verify` checks. The image tags on GHCR are not protected, which is
-why operators pin the image by digest (`README.md`, Upgrades). (F-039)
+**What is protected.** The two rulesets of "Repository protection" hold for everyone, the
+maintainer included; pushing to `main` and creating a new tag work as before. Releases published
+after 0.5.2 are immutable: once out, their tag and files are locked — the title and notes stay
+editable — and GitHub signs an attestation that `gh release verify` checks. The image tags on
+GHCR are not protected, which is why operators pin the image by digest (`README.md`, Upgrades).
+(F-039, F-047)
 
 **When something goes wrong:**
 
 - **The workflow fails before anything is published** (no image on GHCR, no release): if the
   cause has passed, such as an unreachable registry, re-run the workflow. If the fix needs a
-  commit, the tag has to move: switch the ruleset `release tags` off, delete the tag, switch
-  the ruleset on again and check that it reads active; then fix on `main` and tag again —
-  creating a tag needs no switch.
+  commit, the tag has to move: switch the ruleset `coding-kit-release-tags` off, delete the
+  tag, switch the ruleset on again and check that it reads active; then fix on `main` and tag
+  again — creating a tag needs no switch.
 - **The image is on GHCR, but the release failed:** re-run the failed job. If the fix needs a
   commit, release the next patch version — something is published, so the tag stays.
 - **A published release is broken:** release the next patch version with the fix, and add a
   line to the broken release's notes that points to it. Do not delete the release: its tag
   name could never be used again.
-- **History must be rewritten** (for instance after a leak, Commit email policy): switch the
-  ruleset `main` off for the force-push — and `release tags` as well if tags must move with
-  it — then on again, and check them. The tag of an immutable release cannot move even then:
-  only deleting the release frees it, and its tag name can never be used again.
+- **History must be rewritten** (for instance after a leak, Commit email policy): take the
+  emergency path in "Repository protection".
 
 A ruleset is switched in the repository settings (Rules → Rulesets) or through the API:
 `gh api repos/{owner}/{repo}/rulesets` lists them with their IDs, and

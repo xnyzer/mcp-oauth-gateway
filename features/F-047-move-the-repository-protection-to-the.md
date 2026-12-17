@@ -2,10 +2,10 @@
 id: F-047
 title: Move the repository protection to the kit's rulesets
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-17
-done:
+done: 2026-12-18
 depends-on:
 superseded-by:
 ---
@@ -75,14 +75,19 @@ stay on — and at no moment are the refs unprotected.
   still held, `coding-kit-release-tags` was switched to `disabled` through the API; `check`
   reported `differs enforcement=disabled` and `protection partial`; `apply` reported
   `updated coding-kit-release-tags` and `protection active`; a second `check` read `active`.
-- [ ] AC-4 — Given `CONTRIBUTING.md`, then it carries the kit's "Repository protection"
+- [x] AC-4 — Given `CONTRIBUTING.md`, then it carries the kit's "Repository protection"
   section and its sentence at the force-push ("Commit email policy"), with `repo-protection`
   in `OPTIONAL` and the base set by the conventions sync; "Releases" points to that section
   and keeps only what is particular to this project (immutable releases after 0.5.2,
   `gh release verify`, image tags on GHCR not protected, the release failure cases, the API
   way to switch a ruleset); the failure cases name the kit's rulesets. Negative: no living doc
   names the old rulesets any more — a search for `` `main` ruleset ``, ``ruleset `main` `` and
-  `` `release tags` `` outside `features/` finds nothing.
+  `` `release tags` `` outside `features/` finds nothing. — proof: on 2026-12-18
+  `.claude/template-answers` reads `OPTIONAL=graphiti,repo-protection`; the conventions sync
+  set the base of `CONTRIBUTING.md` with the kit's section, and `template-sync.sh status`
+  reports the file as `extends` (registered); "Releases" points to "Repository protection",
+  and its first failure case names `coding-kit-release-tags`; `git grep` for the three
+  patterns outside `features/` and `.claude/template-base/` finds nothing; `just check` green.
 
 ### Edge cases
 
@@ -204,3 +209,27 @@ pair `active` (EC-1), so the refs were never unprotected.
 **Deviation from plan:** none.
 
 **Findings:** none; the independent review had none either.
+
+### F-047b — done 2026-12-18
+
+**Implemented:** A conventions sync took the block `repo-protection` into `OPTIONAL` and merged
+`CONTRIBUTING.md` three-way. At the force-push in "Commit email policy" the kit's sentence
+replaced the pointer to the deleted `main` ruleset, and the section "Repository protection" with
+the emergency path arrived between "Code style" and "Pull requests"; the sync set the file's
+base. In "Releases", "What is protected" now points to that section and keeps what only this
+project has: releases immutable after 0.5.2, `gh release verify`, and the unprotected image tags
+on GHCR. The first failure case names `coding-kit-release-tags`; the history case points to the
+emergency path instead of describing it again. The registry row of `CONTRIBUTING.md` describes
+the new "Releases". The file now only adds to the template (`extends`).
+
+**Decisions:** The operator answered the sync's commit question with no, so the sync and the
+rework land in one commit. The kit's sentence that releases are immutable "since the protection
+was set up" stays as the template words it; the precise statement (after 0.5.2) is in "Releases".
+
+**Deviation from plan:** The conventions sync ran on the operator's own call, since the kit
+reserves it for the operator; the content is as planned.
+
+**Findings:** From the independent review: the history case said to switch
+`coding-kit-release-tags` off only when tags must move, while the kit's emergency path says a
+history rewrite needs both rulesets — two instructions for one emergency. The case now only
+points to the emergency path, and the registry row names it again.
