@@ -115,10 +115,17 @@ dist *systems=this_system:
 notices target file:
     sh scripts/notices.sh "$1" "$2"
 
+# shellcheck over scripts/ (F-041). The first call takes every script but leaves out
+# SC1003, SC2016 and SC2094: they report false positives in the kit's features-index.sh,
+# notices.sh and privacy-lint.sh, which stay as the kit ships them. The second call checks
+# the project's own scripts with every rule; a new script of the project goes on its list.
+# Both give way once the kit lints its scripts itself.
 # Full gate — must be green before every commit
 check:
     sh scripts/features-index.sh check
     sh scripts/workflow-lint.sh
+    shellcheck -e SC1003,SC2016,SC2094 scripts/*.sh
+    shellcheck scripts/check-runtime-base.sh scripts/release-notes.sh scripts/scan-image.sh
     @unformatted="$(gofmt -l .)"; if [ -n "$unformatted" ]; then echo "not gofmt-clean:"; echo "$unformatted"; echo "Run: just format"; exit 1; fi
     go vet ./...
     golangci-lint run

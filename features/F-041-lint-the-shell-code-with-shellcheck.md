@@ -2,10 +2,10 @@
 id: F-041
 title: Lint the shell code with shellcheck
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-10
-done:
+done: 2026-12-18
 depends-on:
 superseded-by:
 ---
@@ -47,16 +47,25 @@ scripts and the workflows, and the rule that every tool is pinned in `mise.toml`
 
 ### Acceptance criteria
 
-- [ ] AC-1 — Given the nine scripts in `scripts/` as they are, when `just check` runs, then
+- [x] AC-1 — Given the nine scripts in `scripts/` as they are, when `just check` runs, then
   shellcheck checks every `scripts/*.sh` at its default severity — the project's own
   scripts (`check-runtime-base.sh`, `release-notes.sh`, `scan-image.sh`) with every rule,
   all others without SC1003, SC2016 and SC2094 — and `just check` is green. Negative: no
   kit script is changed and no row for one is added to `.claude/convention-overrides.md`.
-- [ ] AC-2 — Given a script in `scripts/` with a finding at the default severity — an
+  — proof: on 2026-12-18 `just check` green; its output shows
+  `shellcheck -e SC1003,SC2016,SC2094 scripts/*.sh` and
+  `shellcheck scripts/check-runtime-base.sh scripts/release-notes.sh scripts/scan-image.sh`.
+  `git status` shows no change in `scripts/`; in the overrides file only the reason of the
+  `justfile` row changed.
+- [x] AC-2 — Given a script in `scripts/` with a finding at the default severity — an
   unquoted variable (SC2086), in a project script, in a kit script, or in a new script no
   list names yet — when `just check` runs, then it fails and names the file, the line and
   the rule. Negative: a project script with a finding of one of the three excluded rules
   (SC2016, `$` in single quotes) fails `just check` too; the exception does not reach it.
+  — proof: on 2026-12-18 each probe made `just check` exit 1 with file, line and rule: a
+  new `scripts/probe.sh` with `echo $x`, the same line in `scan-image.sh` and in the kit's
+  `release.sh` (SC2086, first call); `echo '$x'` in `scan-image.sh` (SC2016, second call).
+  Each probe removed; `scripts/` clean and `just check` green again.
 - [x] AC-3 — Given a `run:` step in a workflow with a shellcheck finding (SC2086), when
   `just check` runs, then `scripts/workflow-lint.sh` fails and names the workflow, the
   line and the rule; in CI the same runs in the job `check`, with actionlint and
@@ -72,9 +81,12 @@ scripts and the workflows, and the rule that every tool is pinned in `mise.toml`
   `check` and `image-build` only; `just check` green, its `workflow-lint.sh` runs
   actionlint with shellcheck over it; `git grep -n "actionlint@" -- ':!features/'` finds
   nothing — the hits inside `features/` are records (F-013's history, this file's text).
-- [ ] AC-5 — Given the build is done, then `private/template-migration/proposals.md` holds a
+- [x] AC-5 — Given the build is done, then `private/template-migration/proposals.md` holds a
   proposal to the kit that `just check` lints `scripts/*.sh` with shellcheck, naming the
-  three false positives with file, line and rule; nothing is sent.
+  three false positives with file, line and rule; nothing is sent. — proof: on 2026-12-18
+  `propose-to-template` (file mode) appended "template: justfile — lint scripts/*.sh with
+  shellcheck in check"; read back, it names SC2016 in `features-index.sh` line 91, SC1003
+  in `notices.sh` line 44 and SC2094 in `privacy-lint.sh` line 327; nothing was sent.
 
 ### Edge cases
 
@@ -234,3 +246,21 @@ missed a deviation that was there before: the template job pins `jdx/mise-action
 v5.5.0 (Dependabot, F-040), the template at v5.3.0. The row now names it, as the
 `codeql.yml` row does for its pins. Its second finding, the AC-4 search, is the decision
 above. No new task.
+
+### F-041b — done 2026-12-18
+
+**Implemented:** `just check` runs shellcheck over `scripts/` in two calls after the
+workflow lint (`justfile`, recipe `check`). The first takes every `scripts/*.sh` at the
+default severity without SC1003, SC2016 and SC2094, the rules that report false positives
+in the kit's `features-index.sh`, `notices.sh` and `privacy-lint.sh`; the second checks
+the project's own scripts with every rule. Comment lines above the recipe's summary say
+why, and that both calls give way once the kit lints its scripts. The registry row for
+`justfile` names the calls; no kit script changed and no row was added. The proposal to
+the kit also asks it to pin shellcheck on every host, not only for GitHub projects, and
+notes mise's warning that actionlint is deprecated in favour of `jactionlint`.
+
+**Decisions:** none beyond the specification.
+
+**Deviation from plan:** none.
+
+**Findings:** none; the independent review had none either.

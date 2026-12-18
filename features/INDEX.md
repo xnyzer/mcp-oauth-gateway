@@ -48,9 +48,8 @@ with its reasons. A `done` date never lies before `created`.
 
 _As of 2026-12-18._
 
-1. [F-041](F-041-lint-the-shell-code-with-shellcheck.md) — the scripts in `scripts/` are not checked by shellcheck, and CI still runs a workflow lint without it; planned anew on template 3.23.0.
-2. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
-3. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
+1. [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) — a dated watch item: re-check on 2027-01-15 whether the frozen exporters still matter.
+2. [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) — conventions upkeep without behaviour change; after the operator-facing fix.
 
 ## All features
 
@@ -61,12 +60,12 @@ _As of 2026-12-18._
 |----|-------|--------|------|
 | [F-033](F-033-watch-the-frozen-opentelemetry-exporters.md) | Watch the frozen OpenTelemetry exporters pulled in through ory/x | BACKLOG |  |
 | [F-035](F-035-move-coding-standards-md-to-the-kit-layout.md) | Move CODING-STANDARDS.md to the kit layout | BACKLOG |  |
-| [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | IN-PROGRESS |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-041](F-041-lint-the-shell-code-with-shellcheck.md) | Lint the shell code with shellcheck | DONE | 2026-12-18 |
 | [F-047](F-047-move-the-repository-protection-to-the.md) | Move the repository protection to the kit's rulesets | DONE | 2026-12-18 |
 | [F-034](F-034-land-on-the-settings-page-after-a-direct.md) | Land on the settings page after a direct login | DONE | 2026-12-12 |
 | [F-046](F-046-group-the-projects-own-go-imports-separately.md) | Group the project's own Go imports separately | DONE | 2026-12-12 |
